@@ -96,6 +96,7 @@ An authenticated user's effective roles include the roles directly assigned to t
 	\item \texttt{root}, \texttt{administrator}, \texttt{developer}, and \texttt{seo} each imply \texttt{user}.
 	\item \texttt{leaddeveloper} implies \texttt{developer} and \texttt{seo}, and therefore also implies \texttt{user}.
 	\item The \texttt{guest} role represents an unauthenticated session and is not retained once an account has an effective authenticated role.
+	\item A missing \texttt{visibility} value for a role is equivalent to \texttt{false}; portal visibility remains granted to \texttt{root}.
 \end{itemize}
 
 Runtime configuration can temporarily reduce these effective roles without modifying the account's stored assignments:
