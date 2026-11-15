@@ -25,6 +25,17 @@ A WBPL template contains placeholders marked by the \texttt{@} symbol. The most 
   \item \texttt{'@list'...} — list expansion; converts a comma-separated string into a quoted list for use in SQL \texttt{IN} clauses. If the @list is wrapped in quotes, the quotes are preserved around each item in the list. For example, \texttt{IN ('@list'...)} with \texttt{list=one,two,three} becomes \texttt{IN ('one','two','three')}.
 \end{itemize}
 
+\section{Session Login Placeholders}
+
+Web Spinner guarantees the following session placeholders in every \wbpl{} context:
+\begin{description}
+  \item[\texttt{@@stwlogin}] The login name; \texttt{guest} for a guest session.
+  \item[\texttt{@@stwloginname}] The display name; \texttt{Guest} for a guest session.
+  \item[\texttt{@@stwloginid}] The persistent user identifier; \texttt{-3} for a guest session.
+\end{description}
+
+The \texttt{@@stw} prefix is reserved for runtime session state. Record fields beginning with \texttt{stw}, case-insensitively, are excluded from rendering placeholders and cannot override these values.
+
 \section{Conditional Fragments}
 WBPL supports optional text blocks that are included only when their placeholders resolve to non-empty values.
 

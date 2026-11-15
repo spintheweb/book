@@ -89,6 +89,23 @@ When a portal is accessed, the requester is automatically treated as a \textbf{g
 
 This ensures safe default behavior and prevents metadata leakage.
 
+\subsection{Role Assignment and Runtime Gates}
+
+An authenticated user's effective roles include the roles directly assigned to the account and their implied roles:
+\begin{itemize}
+	\item \texttt{root}, \texttt{administrator}, \texttt{developer}, and \texttt{seo} each imply \texttt{user}.
+	\item \texttt{leaddeveloper} implies \texttt{developer} and \texttt{seo}, and therefore also implies \texttt{user}.
+	\item The \texttt{guest} role represents an unauthenticated session and is not retained once an account has an effective authenticated role.
+\end{itemize}
+
+Runtime configuration can temporarily reduce these effective roles without modifying the account's stored assignments:
+\begin{itemize}
+	\item \texttt{ALLOW\_DEV=false}, the default, removes \texttt{developer}, \texttt{leaddeveloper}, and \texttt{seo} from authenticated sessions.
+	\item \texttt{ALLOW\_ROOT=false}, the default, removes \texttt{root} from authenticated sessions.
+\end{itemize}
+
+After authentication, \wbpl{} can access the canonical \texttt{@@stwlogin}, \texttt{@@stwloginname}, and \texttt{@@stwloginid} placeholders described in \secref{sec:wbpl-core}. A guest, failed-authentication, or logged-off session restores their guest values rather than leaving them undefined.
+
 \subsection{Authorization: The Visibility Paradigm}
 
 Authorization in Spin the Web is based on \textbf{visibility}. Content is either:

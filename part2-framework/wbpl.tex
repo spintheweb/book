@@ -19,6 +19,18 @@ Here is a breakdown of \wbpl{} functionality:
 
 \wbpl{} identifies placeholders using an \texttt{@} symbol. Placeholders start with either \texttt{@} or \texttt{@@}, e.g., @id, @@lastname, @@URL, where single \texttt{@} reference querystring parameters or cookies in that order, while double \texttt{@@} references recordset fields value, session, application or server variables in that order. Placeholders can be enclosed in single (') or double quotes ("), more on this later.
 
+\subsection{Session Login Placeholders}
+
+Every session exposes the following \texttt{@@stw} placeholders. They are restored after each request resets the request-specific placeholder map, so they are always available to \wbpl{} commands and layouts.
+
+\begin{description}
+\item[\texttt{@@stwlogin}] The login name. Its guest value is \texttt{guest}.
+\item[\texttt{@@stwloginname}] The display name. Its guest value is \texttt{Guest}.
+\item[\texttt{@@stwloginid}] The persistent user identifier. Its guest value is \texttt{-3}.
+\end{description}
+
+The \texttt{@@stw} prefix is reserved for runtime session values. Record fields whose names begin with \texttt{stw}, without regard to case, are not copied into a content rendering context and therefore cannot override these placeholders.
+
 \subsection{Substitution Mechanisms}
 
 \begin{description}
@@ -109,14 +121,7 @@ SELECT * FROM orders WHERE status IN ('pending','shipped','delivered')
 
 \wbpl{} is primarily used by \texttt{STWContent} elements in \wbol{} documents. The \texttt{command} attribute of an \texttt{STWContent} element contains a template string that is processed by the \wbpl{} engine before being executed against the specified connector.
 
-The placeholder values are sourced from multiple locations in order of precedence:
-\begin{enumerate}
-\item The \texttt{params} attribute of the \texttt{STWContent} element
-\item URL querystring parameters
-\item Session variables (user context, roles, preferences)
-\item Global variables (portal configuration, system settings)
-\item HTTP headers (for device type, language preferences, etc.)
-\end{enumerate}
+At the start of each request, Web Spinner rebuilds request-specific placeholders from the query string, cookies, and HTTP headers, then restores the canonical \texttt{@@stwlogin}, \texttt{@@stwloginname}, and \texttt{@@stwloginid} session values. When content records are rendered, their fields are added to a rendering-local copy of that map. Record values can supply ordinary fields for that rendering, but cannot overwrite the reserved \texttt{@@stw} session namespace and do not persist into later requests.
 
 \section{Performance Considerations}
 \label{sec:wbpl-performance}
