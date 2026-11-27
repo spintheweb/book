@@ -11,7 +11,7 @@ WBOL is deliberately expressed as an XML Schema rather than a data-interchange-o
 
 \begin{description}
   \item[\textbf{Referential integrity}] A webbase is a graph of cross-referencing GUIDs: a webbase's \texttt{homepage} must resolve to an actual \texttt{page}; an \texttt{area}'s or \texttt{webbaselet}'s \texttt{mainpage} must resolve to a \texttt{page} within scope; a \texttt{shortcut}'s \texttt{target} and every \texttt{option}'s \texttt{target} must resolve to a navigable element; every role referenced in a \texttt{visibility} block must be declared in the webbase's \texttt{roles}. XSD's \texttt{xs:key} and \texttt{xs:keyref} express and validate all of these constraints declaratively, something a plain data format cannot do on its own.
-  \item[\textbf{Mixed, localized content}] Names, keywords, descriptions, and documentation are collections of \texttt{text} elements distinguished by \texttt{xml:lang}, and some (like \texttt{documentation}) carry inline, mixed markup. XML's mixed-content model handles this naturally.
+  \item[\textbf{Mixed, localized content}] Names, descriptions, and documentation are collections of \texttt{text} elements distinguished by \texttt{xml:lang}, and some (like \texttt{documentation}) carry inline, mixed markup. XML's mixed-content model handles this naturally.
   \item[\textbf{Composable namespaces}] \webbaselet{s} are designed to be authored independently and imported into a larger \webbase{}. XML namespaces and qualified element names keep that composition unambiguous.
 \end{description}
 
@@ -50,7 +50,6 @@ The root element of a complete portal. Requires exactly one \texttt{webbase} per
   <children>
     <page guid="p41eZz1dU5ZxBafbmZeyQEB" origin="w2FYn1HghFMNRz8sX5s32YP">
       <name><text xml:lang="en" slug="home">Home</text></name>
-      <keywords><text xml:lang="en">home, welcome</text></keywords>
       <description><text xml:lang="en">Portal landing page</text></description>
     </page>
   </children>
@@ -77,7 +76,6 @@ The root element of a complete portal. Requires exactly one \texttt{webbase} per
   <children>
     <page guid="pHRDirectory0001" origin="aHRWebbaseletRoot1">
       <name><text xml:lang="en" slug="directory">Employee Directory</text></name>
-      <keywords><text xml:lang="en">staff, directory</text></keywords>
       <description><text xml:lang="en">Company employee directory</text></description>
     </page>
   </children>
@@ -89,7 +87,7 @@ A concrete, navigable page. Restricts its \texttt{children} to \texttt{content} 
 \paragraph{Attributes}
 \texttt{guid} (required, pattern \texttt{p[0-9A-Za-z]+}), \texttt{origin} (required), \texttt{template} (optional, default \texttt{index.html}), \texttt{sequence} (optional).
 \paragraph{Child Elements}
-\texttt{name} (required), \texttt{keywords} (required), \texttt{description} (required), \texttt{visibility} (optional), \texttt{documentation} (optional), \texttt{children} (optional, ordered \texttt{content}/\texttt{shortcut}).
+\texttt{name} (required), \texttt{description} (optional), \texttt{visibility} (optional), \texttt{documentation} (optional), \texttt{children} (optional, ordered \texttt{content}/\texttt{shortcut}).
 
 \section{Content (\texttt{content}) and Shortcut (\texttt{shortcut})}
 \texttt{content} is an atomic, interactive data unit rendered within a page region; \texttt{shortcut} is a lightweight pointer that reuses an existing \texttt{content} elsewhere on the page.
@@ -126,7 +124,7 @@ Any \texttt{content} may carry an \texttt{options} element containing zero or mo
 \end{lstlisting}
 Every \texttt{option}'s \texttt{target} must resolve, in scope, to a webbase, area, webbaselet, page, or content GUID; this is enforced by the schema's \texttt{optionTargetRef} keyref.
 
-\section{Localized Text (\texttt{name}, \texttt{keywords}, \texttt{description}, \texttt{documentation})}
+\section{Localized Text (\texttt{name}, \texttt{description}, \texttt{documentation})}
 \label{sec:xsd-name}
 Localizable fields are containers of one or more \texttt{text} elements, each qualified with \texttt{xml:lang} (IETF BCP\,47, e.g. \texttt{en}, \texttt{en-US}, \texttt{it}). The \texttt{name/text} element additionally requires a \texttt{slug} attribute (pattern \texttt{[a-z0-9]+([.-][a-z0-9]+)*}) used to compose URL-friendly paths; \texttt{documentation/text} instead requires a \texttt{format} attribute (e.g., \texttt{text/plain}, \texttt{application/javascript}).
 \begin{lstlisting}[language=XML,caption={Localized name with per-language slugs}]

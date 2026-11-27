@@ -26,7 +26,7 @@ All three follow the same patterns:
 
 \textbf{Security.} Every action checks roles and ownership. Typical roles include: reader, contributor, approver, manager, and admin. Actions are logged.
 
-\textbf{Search and SEO.} Content uses \texttt{keywords} and \texttt{description} attributes for in-context search. Lists expose filters and faceted navigation.
+\textbf{Search and SEO.} Content uses description metadata for in-context search. Lists expose filters and faceted navigation.
 
 \textbf{Auditability.} All state transitions are captured with who/when/what; attachments preserved with versions.
 
@@ -67,7 +67,7 @@ Recommended fields and value ranges:
   \texttt{dependsOn} & string[] & Other webbaselets by namespace and range, e.g., \texttt{["directory>=1.2", "notifications"]}. \\
   \texttt{imports} & string[] & Subscribed events/exports (namespaced), e.g., \texttt{["bpms.task.completed"]}. \\
   \texttt{exports} & string[] & Emitted events/components, e.g., \texttt{["tickets.created", "ui.widget:calendar"]}. \\
-  \texttt{tags} & string[] & Free-form keywords for discovery. \\
+  \texttt{tags} & string[] & Free-form terms for discovery. \\
 \end{tabularx}
 
 \subsection{Example}

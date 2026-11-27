@@ -21,7 +21,7 @@ The starting point for portal content modeling is the enterprise itself. Busines
 \end{enumerate}
 \paragraph{Example Top-Level Areas} A manufacturing enterprise might define: Sales, Administration, Backoffice, Technical Office, Products \& Services. Each becomes an \texttt{STWArea} root for subordinate Pages and Content.
 
-Area definitions embed *living documentation* through localized \texttt{name}, \texttt{description}, and \texttt{keywords}. This collapses the distance between operational knowledge and runtime structure: the portal itself becomes the manual.
+Area definitions embed *living documentation* through localized \texttt{name} and \texttt{documentation}. This collapses the distance between operational knowledge and runtime structure: the portal itself becomes the manual.
 
 \section{Hierarchical Semantics and Namespaces}
 Hierarchy provides cognitive compression. The \emph{Hierarchical Namespace Pattern} organizes content so users predict where information lives. Recommended principles:
@@ -34,7 +34,7 @@ Hierarchy provides cognitive compression. The \emph{Hierarchical Namespace Patte
 Roles shape *visibility* and *interaction surfaces* but should not fork the structural namespace unnecessarily. This separation sustains maintainability and consistent analytics.
 
 \section{Documentation Through Structure}
-Every \wbol{} element (Portal, Area, Page, Content) hosts localized \texttt{description} and \texttt{keywords}. These fields form a vertically integrated documentation system that can encode: quality policies, compliance references, process identifiers, KPIs, audit obligations, data classification tags, and internal taxonomy terms. \autoref{tab:doc-scope} summarizes scope alignment.
+Every \wbol{} element (Portal, Area, Page, Content) can carry localized \texttt{documentation}; Pages additionally support a localized \texttt{description}. These fields form a vertically integrated documentation system that can encode: quality policies, compliance references, process identifiers, KPIs, audit obligations, data classification tags, and internal taxonomy terms. \autoref{tab:doc-scope} summarizes scope alignment.
 
 \begin{description}
 	\item[Portal] Mission, global quality policy, enterprise standards.
@@ -94,7 +94,7 @@ Pages (\texttt{STWPage}) embody discrete user tasks or journeys. Design methodol
 \paragraph{Example Composition} A public "Products" page may combine: hero banner (static), category menu (dynamic list), product grid (dynamic, filtered), featured carousel (dynamic curated), and call-to-action block—each a discrete \texttt{STWContent}.
 
 \section{Search, Discovery, and Internal SEO}
-Localized \texttt{keywords} and \texttt{description} fields drive internal search relevance. Two complementary modes:
+Localized \texttt{description} fields drive internal search relevance. Two complementary modes:
 \begin{description}
 	\item[Global Search] Traverses full structural graph; returns heterogenous results ranked by metadata quality, usage signals, and recency.
 	\item[In-Context Search] Operates within the active Page scope: filters list/table rows, quick-finds form fields, queries localized help.
