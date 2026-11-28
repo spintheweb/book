@@ -446,14 +446,14 @@ L('Username:')e('username')
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \textbf{Token} & \wballsyn{m('format[;name][;value]')} \\
 \hline
-\textbf{Description} & Renders a multiline input. Arguments are \emph{positional but optional}. \textbf{Format modes:} empty or \texttt{textarea} = plain \texttt{<textarea>}; \texttt{wysiwyg} = Summernote WYSIWYG editor; language code (\texttt{javascript}, \texttt{html}, \texttt{css}, \texttt{bash}, etc.) = Ace code editor with syntax highlighting. Defaults: \textit{format} = textarea, \textit{name} = active field name, \textit{value} = active field value. \textbf{Cursor rule (editing):} advances when \textit{name} is not specified; if \textit{name} is provided, does not advance. \textbf{Non-interactive mode:} renders as \textbf{f} (formatted field value). \\
+\textbf{Description} & Renders a multiline input. Arguments are \emph{positional but optional}. \textbf{Format modes:} empty or \texttt{textarea} = plain \texttt{<textarea>}; \texttt{wysiwyg} = Quill WYSIWYG editor; language code (\texttt{javascript}, \texttt{html}, \texttt{css}, \texttt{bash}, etc.) = Ace code editor with syntax highlighting. Defaults: \textit{format} = textarea, \textit{name} = active field name, \textit{value} = active field value. \textbf{Cursor rule (editing):} advances when \textit{name} is not specified; if \textit{name} is provided, does not advance. \textbf{Non-interactive mode:} renders as \textbf{f} (formatted field value). \\
 \hline
 \textbf{Example} & \\
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=WBLL]
 m(';comments;Hello') // Plain textarea
-m('wysiwyg;description') // Summernote editor
+m('wysiwyg;description') // Quill editor
 m('javascript;code;console.log("test")') // Ace editor with JavaScript syntax
 \end{lstlisting}
 {\small\setstretch{1.05}%
