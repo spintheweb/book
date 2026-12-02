@@ -93,7 +93,7 @@ This ensures safe default behavior and prevents metadata leakage.
 
 An authenticated user's effective roles include the roles directly assigned to the account and their implied roles:
 \begin{itemize}
-	\item \texttt{root}, \texttt{administrator}, \texttt{developer}, and \texttt{seo} each imply \texttt{user}.
+	\item \texttt{root}, \texttt{administrator}, \texttt{developer}, \texttt{seo}, and \texttt{ai\_agent} each imply \texttt{user}.
 	\item \texttt{leaddeveloper} implies \texttt{developer} and \texttt{seo}, and therefore also implies \texttt{user}.
 	\item The \texttt{guest} role represents an unauthenticated session and is not retained once an account has an effective authenticated role.
 	\item A missing \texttt{visibility} value for a role is equivalent to \texttt{false}; portal visibility remains granted to \texttt{root}.
@@ -180,6 +180,7 @@ Spin the Web defines the following non-deletable roles:
 	\item \texttt{developer}
 	\item \texttt{leaddeveloper}
 	\item \texttt{seo}
+	\item \texttt{ai\_agent} \hfill\emph{read-only WBOL API access for AI agents}
 \end{itemize}
 
 You may define additional roles as needed. A good starting point is your organizational chart.

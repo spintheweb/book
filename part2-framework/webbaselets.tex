@@ -39,6 +39,7 @@ A \webbase{} represents a complete, self-contained portal. It includes:
   <roles>
     <role id="root" /><role id="administrator" /><role id="guest" />
     <role id="user" /><role id="developer" /><role id="leaddeveloper" /><role id="seo" />
+    <role id="ai_agent" />
   </roles>
   <name><text xml:lang="en" slug="portal">Corporate Portal</text></name>
   <children>
@@ -60,7 +61,7 @@ A \webbaselet{} is a valid \wbol{} document whose root element is a \texttt{webb
   <children>
     <page guid="pHRDirectory0001" origin="aHRWebbaseletRoot1">
       <name><text xml:lang="en" slug="directory">Employee Directory</text></name>
-      <description><text xml:lang="en">Employee directory</text></description>
+      <metadata><text xml:lang="en">{"purpose": "Employee directory"}</text></metadata>
     </page>
   </children>
 </webbaselet>
