@@ -239,26 +239,41 @@ e\a('required style="color:red"')
 \end{lstlisting}
 \end{tcolorbox}
 
-% \\r — line break (non-editing)
+% \\r — content-flow break (non-editing)
 \begin{tcolorbox}[tokenbox]
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \textbf{Token} & \wballsyn{\\r} \\
 \hline
-\textbf{Description} & Inserts a line break: \texttt{<br>}. Non-editing; produces no value output and does \textbf{not} advance the field cursor. \\
+\textbf{Description} & Context-dependent structural break. In a non-table main body, inserts a full-basis element inside a child to force a line break in the flex flow. In a table cell, inserts \texttt{<br>}. Non-editing; produces no value output and does \textbf{not} advance the field cursor. \\
 \hline
 \textbf{Example} & \\
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=WBLL]
-f\rf
+t('First')\rt('Second')
+\end{lstlisting}
+{\small\setstretch{1.05}%
+\begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
+\hline
+\end{tabularx}}
+\begin{lstlisting}[style=wbll-appendix]
+Flex flow: First, line break, Second
+\end{lstlisting}
+{\small\setstretch{1.05}%
+\begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
+\hline
+\end{tabularx}}
+\begin{lstlisting}[style=wbll-appendix, language=WBLL]
+// In a table body cell:
+\t f\rf
 \end{lstlisting}
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=HTML]
-450.00<br>alice
+<td>450.00<br>alice</td>
 \end{lstlisting}
 \end{tcolorbox}
 
@@ -394,26 +409,29 @@ k
 \end{lstlisting}
 \end{tcolorbox}
 
-% l — label sibling
+% l — form label or table cell label
 \begin{tcolorbox}[tokenbox]
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
-\textbf{Token} & \wballsyn{l('id[;text]')} \\
+\textbf{Token} & \wballsyn{l('label[;sortField]')} \\
 \hline
-\textbf{Description} & Renders a label element \emph{as a sibling} (not wrapping) to the next input element: \texttt{<label for="<id>"><text></label>}. The \texttt{for} attribute references the next input's \texttt{id}. Arguments: \textit{id} (optional, defaults to auto-generated ID), \textit{text} (optional, defaults to active field name or value). \textbf{Cursor rule (non-editing):} does not advance. \textbf{Note:} Use uppercase \textbf{L} to wrap the next input inside the label. \\
+\textbf{Description} & Outside table context, renders a form \texttt{<label>}. In a table body, opens a \texttt{<td>} for chained cell content. In the \texttt{<thead>}, the label argument supplies text for a \texttt{<th>}; in the \texttt{<tfoot>}, it supplies text for a \texttt{<td>}. In the head, the optional second argument names the sort field. \textbf{Cursor rule (non-editing):} does not advance. Use uppercase \textbf{L} to wrap the next input inside a form label. \\
 \hline
 \textbf{Example} & \\
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=WBLL]
-l('uname;Username:')e('username')
+// In <thead>, labels a heading; in <tfoot>, supplies footer-cell text:
+l('Name')
+l('Total')
 \end{lstlisting}
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=HTML]
-<label for="uname">Username:</label><input type="text" name="username" id="uname" value="450.00">
+<th>Name</th>
+<td>Total</td>
 \end{lstlisting}
 \end{tcolorbox}
 
@@ -446,21 +464,26 @@ L('Username:')e('username')
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \textbf{Token} & \wballsyn{m('format[;name][;value]')} \\
 \hline
-\textbf{Description} & Renders a multiline input. Arguments are \emph{positional but optional}. \textbf{Format modes:} empty or \texttt{textarea} = plain \texttt{<textarea>}; \texttt{wysiwyg} = Quill WYSIWYG editor; language code (\texttt{javascript}, \texttt{html}, \texttt{css}, \texttt{bash}, etc.) = Ace code editor with syntax highlighting. Defaults: \textit{format} = textarea, \textit{name} = active field name, \textit{value} = active field value. \textbf{Cursor rule (editing):} advances when \textit{name} is not specified; if \textit{name} is provided, does not advance. \textbf{Non-interactive mode:} renders as \textbf{f} (formatted field value). \\
+\textbf{Description} & Renders a multiline input. Arguments are \emph{positional but optional}. \textbf{Format modes:} empty = plain multiline field; \texttt{textarea} = native \texttt{<textarea>}; \texttt{text} = Ace plain-text editor; \texttt{wysiwyg} = Quill WYSIWYG editor; \texttt{javascript}, \texttt{html}, \texttt{css}, \texttt{json}, \texttt{wbll}, or \texttt{sql} = Ace in the selected language mode. WBLL syntax highlighting is available in Studio. Defaults: \textit{format} = empty, \textit{name} = active field name, \textit{value} = active field value. \textbf{Cursor rule (editing):} advances when \textit{name} is not specified; if \textit{name} is provided, does not advance. \textbf{Non-interactive mode:} renders as \textbf{f} (formatted field value). \\
 \hline
 \textbf{Example} & \\
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=WBLL]
-m(';comments;Hello') // Plain textarea
+m(';comments;Hello') // Plain multiline field
+m('text;comments;Hello') // Ace plain-text editor
+m('textarea;comments;Hello') // Native textarea
 m('wysiwyg;description') // Quill editor
 m('javascript;code;console.log("test")') // Ace editor with JavaScript syntax
+m('sql;query;SELECT * FROM users') // Ace editor with SQL syntax
 \end{lstlisting}
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=HTML]
+<textarea name="comments">Hello</textarea>
+<div class="stwCodeeditor">...</div><textarea id="..." name="comments" style="display:none">Hello</textarea><script>...</script>
 <textarea name="comments">Hello</textarea>
 <textarea id="..." name="description">alice</textarea><script>...</script>
 <div id="..." class="stwCodeeditor">...</div><textarea id="..." name="code" style="display:none">console.log("test")</textarea><script>...</script>
@@ -861,13 +884,13 @@ v('new Date().getFullYear()')
 \end{lstlisting}
 \end{tcolorbox}
 
-% \n — line break
+% \n — start a new flow line or table row
 \begin{tcolorbox}[tokenbox]
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \textbf{Token} & \wballsyn{\\n} \\
 \hline
-\textbf{Description} & Inserts a line break: \texttt{<br>}. Same as \textbf{\textbackslash r}. Non-editing; does not advance the field cursor. \\
+\textbf{Description} & Context-dependent structural separator. In a non-table main body, starts a new flex line by adding a line-forcing child followed by another child, as if \texttt{\textbackslash n} were followed by \texttt{\textbackslash t}. When laying out table body records, starts a new row and cell: \texttt{<tr><td>}. Unlike \textbf{\textbackslash r}, it does not insert an HTML \texttt{<br>}. Non-editing; does not advance the field cursor. \\
 \hline
 \textbf{Example} & \\
 \hline
@@ -879,31 +902,46 @@ t('Line 1')\nt('Line 2')
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \hline
 \end{tabularx}}
-\begin{lstlisting}[style=wbll-appendix, language=HTML]
-Line 1<br>Line 2
+\begin{lstlisting}[style=wbll-appendix]
+Flex flow: Line 1; new line; Line 2
 \end{lstlisting}
 \end{tcolorbox}
 
-% \t — empty label spacer
+% \t — new flex child or table cell
 \begin{tcolorbox}[tokenbox]
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \textbf{Token} & \wballsyn{\\t} \\
 \hline
-\textbf{Description} & Inserts an empty label element: \texttt{<label></label>}. Useful for layout spacing in flex forms. Non-editing; does not advance the field cursor. \\
+\textbf{Description} & In a non-table main body, adds a new child to the flex flow. When laying out table body records, adds a \texttt{<td>} cell. Non-editing; does not advance the field cursor. Use \textbf{l()} to label table-head \texttt{<th>} cells and supply text for table-footer \texttt{<td>} cells. \\
 \hline
 \textbf{Example} & \\
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=WBLL]
-\tL('Name:')e
+\t t('First child')\t t('Second child')
+\end{lstlisting}
+{\small\setstretch{1.05}%
+\begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
+\hline
+\end{tabularx}}
+\begin{lstlisting}[style=wbll-appendix, language=WBLL]
+// In a table body:
+\t f
+\end{lstlisting}
+{\small\setstretch{1.05}%
+\begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
+\hline
+\end{tabularx}}
+\begin{lstlisting}[style=wbll-appendix]
+Flex children: First child | Second child
 \end{lstlisting}
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=HTML]
-<label></label><label>Name: <input type="text" name="rent" value="450.00"></label>
+<tr><td>450.00</td></tr>
 \end{lstlisting}
 \end{tcolorbox}
 

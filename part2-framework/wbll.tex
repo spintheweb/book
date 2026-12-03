@@ -22,6 +22,18 @@ Each invocation receives the current record's field values and placeholders. A W
 
 The \wbol{} content definition declares the primary connector and command. The runtime executes that command and passes the resulting recordset to the content subtype, which invokes WBLL for the records it renders. Each invocation receives the current record and the ordered field names; both field names and their sequence are important for rendering.
 
+\subsection{Main-Body and Table Structure}
+\label{sec:wbll-content-structure}
+
+The content subtype determines how WBLL symbols shape the rendered records. In a non-table Content, the main body is a CSS flex container that starts with a single child. The structural symbols operate within that flow:
+\begin{itemize}
+  \item \texttt{\textbackslash t} adds a child to the flex flow.
+  \item \texttt{\textbackslash n} starts a new line by adding a line-forcing child followed by another child, as if \texttt{\textbackslash t} followed it.
+  \item \texttt{\textbackslash r} forces a line break inside a child by adding a full-basis element.
+\end{itemize}
+
+For \texttt{type="table"}, the parent is an HTML table. In the table body, \texttt{\textbackslash t} adds a \texttt{<td>}; \texttt{\textbackslash n} starts a new \texttt{<tr>} and \texttt{<td>}; and \texttt{\textbackslash r} inserts a \texttt{<br>} inside the current cell. The \texttt{l()} symbol has section-specific behavior: in the \texttt{<thead>}, its argument labels a \texttt{<th>}; in the \texttt{<tfoot>}, its argument supplies the text for a \texttt{<td>}. In the \texttt{<tbody>}, it opens a \texttt{<td>} for chained cell content. Outside table context, \texttt{l()} is a form label.
+
 The WBLL interpreter maintains a \textbf{field cursor} that tracks the current position within the recordset fields. Many tokens operate on the field at the current cursor position if no explicit field name is provided; tokens that specify a field name use that field without moving the cursor. Some tokens may also vary their behavior based on the content subtype; this is documented with each token where relevant.
 
 \paragraph{Cursor movement rule}
