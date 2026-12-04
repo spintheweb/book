@@ -19,14 +19,15 @@ A distinct \textbf{agentic} or \textbf{AI} role is useful not as a special case 
 
 This is not a leak of implementation detail; it is a semantic contract. A portal that can expose its rendered HTML together with the relevant \wbol{} fragment, localized metadata, role constraints, connector bindings, and request context becomes self-describing to both humans and AI systems. The same portal can then serve multiple audiences simultaneously: a human reader receives a polished experience, while an AI agent receives the canonical structure of the content, its provenance, and the intent of the request that shaped the response. This distinction is essential in enterprise settings, where the business meaning of a page often matters more than the final presentation markup alone.
 
-For Spin the Web, the natural pattern is therefore to define an explicit AI role whose view is a structured render contract. The contract should include:
+For Spin the Web, the natural pattern is therefore an exclusive \texttt{ai\_agent} role—disjoint from all other roles just like \texttt{guest}, governed solely by \texttt{leaddeveloper} or \texttt{root}. Because \texttt{ai\_agent} cannot be combined with \texttt{user}, \texttt{developer}, or any domain role, every request from an \texttt{ai\_agent} session is unambiguously a read-only learning-channel request returning structured JSON (\texttt{stw.agent.v1}) directly from the portal's own URLs. No separate sidecar manifest is required: the portal's localized metadata (which can embed Markdown, XML, or JSON documentation) speaks for itself. The contract includes:
 \begin{itemize}
-	\item the rendered HTML or normalized view for human inspection;
-	\item the relevant \wbol{} subtree that generated that view;
-	\item contextual metadata describing the active page, area, content, and user role;
-	\item the resolved connector and parameter set that informed the response;
-	\item optional provenance information such as visibility rules, language selection, and request history.
+	\item the \texttt{ai\_agent}-visible ontology (\texttt{Portal}, \texttt{Area}, \texttt{Page}, and \texttt{Content} hierarchy, localized names, slugs, and child paths);
+	\item self-describing localized \texttt{metadata} acting as an element manifest (\texttt{key=value} and \texttt{key=array} pairs) classifying \texttt{purpose}, CIA governance indices (\texttt{privacy}, \texttt{security}, and \texttt{availability} on a \texttt{0--5} scale), and governing \texttt{policies} (regulatory, trade, travel, service, corporate, or security), automatically rolled up (\texttt{max} for indices, union for policies) across visible descendants;
+	\item declarative scaffolding (WBLL layouts, content options, WBPL parameter references, and action signatures);
+	\item inferred field schemas accompanied by \emph{synthetic examples}—never live data, never connector secrets or passwords, and never user accounts.
 \end{itemize}
+
+This establishes an \textbf{\texttt{ai\_agent} community} in which Spin the Web Studio AI Assistants talk to one another across portals in a generative loop: one portal's \texttt{leaddeveloper} publishes curated scaffolding with \texttt{ai\_agent} visibility, and another portal's Studio AI Assistant studies those remote blueprints—strictly without data, passwords, or users—to shape and grow its own webbase under the local developer's review-before-save gate.
 
 Such a role is immediately valuable for retrieval, reasoning, and evaluation. An agent can ground its response in the declarative content model rather than guessing from a flattened HTML snippet. It can explain why a page was shown, what alternatives were available, and which business object or policy regime governed the response. The benefit is especially strong in training and benchmarking scenarios: the portal can expose paired examples of \emph{intent} $\rightarrow$ \emph{WBOL fragment} $\rightarrow$ \emph{rendered HTML} $\rightarrow$ \emph{metadata}, creating a transparent dataset for supervised learning, simulation, and policy testing.
 

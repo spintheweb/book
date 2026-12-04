@@ -187,31 +187,31 @@ alice
 \end{lstlisting}
 \end{tcolorbox}
 
-% \A — attributes for parent <tr> or <li> (non-editing)
+% \A — start a new flow line or table row with attributes (non-editing)
 \begin{tcolorbox}[tokenbox]
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \textbf{Token} & \wballsyn{\\A('attr="value" ...')} \\
 \hline
-\textbf{Description} & Like \textbf{\textbackslash a}, but applies attributes to the \emph{parent} structural element: the nearest enclosing \texttt{<tr>} (in table context) or \texttt{<li>} (in list context). Non-editing; produces no output and does \textbf{not} move the field cursor. Has effect only when inside a table row or list item context. The attributes are processed by the WBPL interpreter. \\
+\textbf{Description} & Starts a new flow line (non-table main body) or table row (table body) with HTML attributes applied to the created line \texttt{<div>} or \texttt{<tr>}, behaving like \textbf{\textbackslash n('attr="value" ...')}. Any immediately preceding \textbf{\textbackslash n} is folded into \textbf{\textbackslash A}. Non-editing; does \textbf{not} move the field cursor. The attributes are processed by the WBPL interpreter. \\
 \hline
 \textbf{Example} & \\
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=WBLL]
-// In a table row context (created by the table subtype)
-\A('class="highlight"')e
+// Non-table flow line with attributes:
+\A('title="@@username"')f
 
-// In a list item context (created by the list/menu subtype)
-\A('data-role="user"')>e(';username')
+// In a table body, starts a new row with attributes:
+\A('class="highlight"')f
 \end{lstlisting}
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=HTML]
-<tr class="highlight">... <input type="text" name="rent" value="450.00"> ...</tr>
-<li data-role="user">... <input type="text" name="username" value="alice"> ...</li>
+<div class="stwLine" style="display:flex;flex-basis:100%;" title="alice">450.00</div>
+<tr class="highlight"><td colspan="...">450.00</td></tr>
 \end{lstlisting}
 \end{tcolorbox}
 
@@ -413,25 +413,25 @@ k
 \begin{tcolorbox}[tokenbox]
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
-\textbf{Token} & \wballsyn{l('label[;sortField]')} \\
+\textbf{Token} & \wballsyn{l('label[;sortField][;footer]')} \\
 \hline
-\textbf{Description} & Outside table context, renders a form \texttt{<label>}. In a table body, opens a \texttt{<td>} for chained cell content. In the \texttt{<thead>}, the label argument supplies text for a \texttt{<th>}; in the \texttt{<tfoot>}, it supplies text for a \texttt{<td>}. In the head, the optional second argument names the sort field. \textbf{Cursor rule (non-editing):} does not advance. Use uppercase \textbf{L} to wrap the next input inside a form label. \\
+\textbf{Description} & Outside table context, renders a form \texttt{<label for="...">}. In a table body, opens a \texttt{<td>} for chained cell content. In the \texttt{<thead>}, the first argument supplies text for a \texttt{<th>} and the optional second argument names the sort field. In the \texttt{<tfoot>}, the optional third argument supplies summary text for a \texttt{<td>}; the footer row is rendered only when at least one \texttt{l()} provides a footer argument. \textbf{Cursor rule (non-editing):} does not advance (unless omitted in form mode). Use uppercase \textbf{L} to wrap the next input without a \texttt{for} attribute. \\
 \hline
 \textbf{Example} & \\
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=WBLL]
-// In <thead>, labels a heading; in <tfoot>, supplies footer-cell text:
-l('Name')
-l('Total')
+// Table column with heading, sort field, and footer summary:
+l('Rent;rent;Total: @@total')f('#,##0.00')
 \end{lstlisting}
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=HTML]
-<th>Name</th>
-<td>Total</td>
+<!-- thead --> <th>Rent<span class="stwOrderBy" data-orderby="rent">...</span></th>
+<!-- tbody --> <td>450.00</td>
+<!-- tfoot --> <td>Total: 1,375.00</td>
 \end{lstlisting}
 \end{tcolorbox}
 
@@ -441,20 +441,20 @@ l('Total')
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \textbf{Token} & \wballsyn{L('text')} \\
 \hline
-\textbf{Description} & Renders a label element that \emph{wraps} the next input element: \texttt{<label><text> <input...></label>}. The \textit{text} argument is optional (default = active field value or empty). Unlike lowercase \textbf{l}, this creates a label without \texttt{for} attribute and contains the input. \textbf{Cursor rule (non-editing):} does not advance. \\
+\textbf{Description} & Renders a label element that \emph{wraps} the following input element without a \texttt{for} attribute: \texttt{<label><text><input...></label>}. The \textit{text} argument is optional (default = active field value or empty). In table contexts, behaves like lowercase \textbf{l}. \textbf{Cursor rule (non-editing):} does not advance when \textit{text} is supplied. \\
 \hline
 \textbf{Example} & \\
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=WBLL]
-L('Username:')e('username')
+L('Username: ')e(';username')
 \end{lstlisting}
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=HTML]
-<label>Username: <input type="text" name="username" value="450.00"></label>
+<label>Username: <input id="stwE0" name="username" value=""></label>
 \end{lstlisting}
 \end{tcolorbox}
 
@@ -496,7 +496,7 @@ m('sql;query;SELECT * FROM users') // Ace editor with SQL syntax
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \textbf{Token} & \wballsyn{\\s('attr="value" ...')} \\
 \hline
-\textbf{Description} & Sets content-level attributes: \texttt{caption}, \texttt{header}, \texttt{footer}, \texttt{key}, \texttt{visible}, \texttt{enabled}, \texttt{disabled}, \texttt{nodata}. Non-editing; does not move the field cursor. Multiple calls accumulate; later values override earlier ones for the same key. \\
+\textbf{Description} & Sets content-level attributes: \texttt{caption}, \texttt{header}, \texttt{footer}, \texttt{key} (CRUD primary key), \texttt{field} (content-specific structural/data field for BPMN, Geomap, Calendar, Tree, and Graph), \texttt{rows}, \texttt{visible}, \texttt{enabled}, \texttt{disabled}, \texttt{nodata}, \texttt{collapsible}. Non-editing; does not move the field cursor. Multiple calls accumulate; later values override earlier ones for the same key. When \texttt{disabled} is truthy (e.g., \texttt{disabled} or \texttt{disabled="true"}) or \texttt{enabled} is falsy (e.g., \texttt{enabled="false"} or \texttt{enabled="0"}), editable form and table contents render in read-only mode: \texttt{e} and \texttt{w} map to \texttt{f}, \texttt{m} maps to \texttt{f} with CR/LF line breaks rendered as \texttt{<br>}, \texttt{d}/\texttt{D}/\texttt{s}/\texttt{S} map to \texttt{n}, \texttt{c} and \texttt{r} render disabled controls, and \texttt{h}, \texttt{u}, and \texttt{b} are omitted. \\
 \hline
 \textbf{Example} & \\
 \hline
@@ -621,16 +621,41 @@ A('https://example.com')t('External Link')
 \end{lstlisting}
 \end{tcolorbox}
 
-% p — parameter (for links and buttons)
+% p — parameter (for links, buttons, and embeds)
 \begin{tcolorbox}[tokenbox]
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
-\textbf{Token} & \wballsyn{p('name[;value]')} \\
+\textbf{Token} & \wballsyn{p('name[;value]')} or \wballsyn{p('.')} \\
 \hline
-\textbf{Description} & Appends a query parameter to the preceding \textbf{a}, \textbf{A}, \textbf{b}, or \textbf{o} token. Arguments: \textit{name} (required), \textit{value} (optional, defaults to active field value or placeholder if \texttt{@@name}). Does not produce output directly; modifies the URL/href of the parent element. \textbf{Cursor rule (non-editing):} advances only when \textit{value} is empty (consuming active field value). \\
+\textbf{Description} & Appends a query parameter to the preceding \textbf{a}, \textbf{A}, \textbf{b}, \textbf{o}, or \textbf{O} token. Arguments: \textit{name} (required), \textit{value} (optional, defaults to active field value or placeholder if \texttt{@@name}). Passing \texttt{p('.')} copies the current request query string (\texttt{@@query\_string}). Does not produce output directly; modifies the URL/href of the parent element. \textbf{Cursor rule (non-editing):} advances only when \textit{value} is empty (consuming active field value). \\
 \hline
 \textbf{Example} & See examples for \textbf{a}, \textbf{b}, \textbf{o} tokens. \\
 \end{tabularx}}
+\end{tcolorbox}
+
+% q — query string merge (for links, buttons, and embeds)
+\begin{tcolorbox}[tokenbox]
+{\small\setstretch{1.05}%
+\begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
+\textbf{Token} & \wballsyn{q('queryString')} or \wballsyn{q('.')} \\
+\hline
+\textbf{Description} & Merges all parameters from a URL query string into the preceding \textbf{a}, \textbf{A}, \textbf{b}, \textbf{o}, or \textbf{O} token. Passing \texttt{q('.')} copies the current request query string (\texttt{@@query\_string}); omitting the argument reads the active field value. Does not produce output directly. \textbf{Cursor rule (non-editing):} advances only when the argument is omitted. \\
+\hline
+\textbf{Example} & \\
+\hline
+\end{tabularx}}
+\begin{lstlisting}[style=wbll-appendix, language=WBLL]
+a('/items')q('sort=asc&page=2')t('Next')
+a('/items')q('.')t('Keep filters')
+\end{lstlisting}
+{\small\setstretch{1.05}%
+\begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
+\hline
+\end{tabularx}}
+\begin{lstlisting}[style=wbll-appendix, language=HTML]
+<a href="/items?sort=asc&amp;page=2">Next</a>
+<a href="/items?...">Keep filters</a>
+\end{lstlisting}
 \end{tcolorbox}
 
 % b — button
@@ -665,16 +690,16 @@ b('.;stwpwdreset;@@old;@@new1;@@new2')t('Change password')
 \begin{tcolorbox}[tokenbox]
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
-\textbf{Token} & \wballsyn{c('name;value;arity;options...')} or \wballsyn{c('name;value;connector;query')} \\
+\textbf{Token} & \wballsyn{c}, \wballsyn{c('name;value;arity;options...')} or \wballsyn{c('name;value;connector;query')} \\
 \hline
-\textbf{Description} & Renders checkbox input(s) from the shared choice data. Inline options use arity 1 (value also supplies the label), 2 (value and label), or 3 (value, label, and group). Alternatively, the choice source may specify a connector and query (\texttt{connector;query}); after WBPL expansion, the result's one to three columns determine the arity. Arity 3 groups options into fieldsets. Arguments: \textit{name} (optional, defaults to the active field), \textit{value} (optional, defaults to the active field value), then the choice source. \textbf{Cursor rule (editing):} advances when \textit{name} is not specified. \\
+\textbf{Description} & Renders checkbox input(s) from the shared choice data, or a standalone checkbox when no choice source is supplied. For inline options, arity 1 assigns power-of-two bitmask values (\texttt{1}, \texttt{2}, \texttt{4}, \dots) summed into the hidden field; arity 2 (value and label) and arity 3 (value, label, and group) store comma-separated selected values. Alternatively, a connector and query (\texttt{connector;query}) supply one to three columns (stored as comma-separated values). Arity 3 (and connector queries) group options into fieldsets. Arguments: \textit{name} (optional, defaults to the active field), \textit{value} (optional, defaults to the active field value), then the choice source. \textbf{Cursor rule (editing):} advances when \textit{name} is not specified. \\
 \hline
 \textbf{Example} & \\
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=WBLL]
 c('tags;;mysqldb;SELECT id,name FROM tags') // Connector (2 columns -> value and label)
-c('agree;;1;yes;no;maybe') // Arity 1: each option is its own value and label
+c('flags;5;1;Read;Write;Exec') // Inline arity 1: bitmask values 1, 2, 4 (5 = Read + Exec)
 c('choice;;2;1;Option A;2;Option B') // Arity 2: value and label
 \end{lstlisting}
 {\small\setstretch{1.05}%
@@ -682,9 +707,9 @@ c('choice;;2;1;Option A;2;Option B') // Arity 2: value and label
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=HTML]
-<fieldset class="stwGroup"><label><input type="checkbox" name="tags" value="1">Tag One</label>...</fieldset>
-<fieldset class="stwGroup"><label><input type="checkbox" name="agree" value="yes">yes</label>...</fieldset>
-<fieldset class="stwGroup"><label><input type="checkbox" name="choice" value="1">Option A</label>...</fieldset>
+<div class="stwChoices" ...><input type="hidden" name="tags" value=""><fieldset><label><input type="checkbox" value="1"> Tag One</label>...</fieldset></div>
+<input type="hidden" name="flags" value="5"><fieldset class="stwChoices" ...><label><input type="checkbox" value="1" checked> Read</label>...</fieldset>
+<input type="hidden" name="choice" value=""><fieldset class="stwChoices" ...><label><input type="checkbox" value="1"> Option A</label>...</fieldset>
 \end{lstlisting}
 \end{tcolorbox}
 
@@ -790,16 +815,16 @@ u\a('accept="image/*"')
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \textbf{Token} & \wballsyn{i('URL')} or \wballsyn{i('arity;options...')} or \wballsyn{i('connector;query')} \\
 \hline
-\textbf{Description} & Renders an image. A direct URL may be supplied, or choice data may map the current field value to an image URL. Inline choices support arity 1 (indexed image URLs) or 2 (value and image URL). Alternatively, a connector name and query (\texttt{connector;query}) may provide one or two result columns after WBPL expansion. \textbf{Cursor rule (non-editing):} advances when the current field value is used implicitly. \\
+\textbf{Description} & Renders an image. A direct URL may be supplied, or choice data may map the current field value to an image URL. Inline choices support arity 1 (0-based indexed image URLs, with exact-value fallback) or 2 (value and image URL). Alternatively, a connector name and query (\texttt{connector;query}) may provide one or two result columns after WBPL expansion. \textbf{Cursor rule (non-editing):} advances when the current field value is used implicitly. \\
 \hline
 \textbf{Example} & \\
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=WBLL]
-// assuming field value = 2
+// assuming field value = 1
 i('/img/logo.png')
 i('1;img1.png;img2.png;img3.png')
-i('2;1;img-one.png;2;img-two.png')
+i('2;0;img-one.png;1;img-two.png')
 \end{lstlisting}
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
@@ -818,15 +843,15 @@ i('2;1;img-one.png;2;img-two.png')
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \textbf{Token} & \wballsyn{n('arity;options...')} or \wballsyn{n('connector;query')} \\
 \hline
-\textbf{Description} & Displays the label corresponding to the current value as plain text. Inline choices use arity 1 (value also supplies the label) or 2 (value and label). Alternatively, the choice source may specify a connector and query (\texttt{connector;query}); after WBPL expansion, one or two result columns determine the arity. \textbf{Cursor rule (non-editing):} advances when the current field value is used implicitly. \\
+\textbf{Description} & Displays the label corresponding to the current value as plain text. Inline choices use arity 1 (0-based indexed list, with exact-value fallback) or 2 (value and label). Alternatively, the choice source may specify a connector and query (\texttt{connector;query}); after WBPL expansion, one or two result columns determine the arity. \textbf{Cursor rule (non-editing):} advances when the current field value is used implicitly. \\
 \hline
 \textbf{Example} & \\
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=WBLL]
-// field value = 2
+// field value = 1
 n('1;Low;Medium;High')
-n('2;1;Active;2;Inactive;3;Pending')
+n('2;0;Active;1;Inactive;2;Pending')
 \end{lstlisting}
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
@@ -838,13 +863,13 @@ Inactive
 \end{lstlisting}
 \end{tcolorbox}
 
-% o — article/container
+% o — embedded content / container
 \begin{tcolorbox}[tokenbox]
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \textbf{Token} & \wballsyn{o('url')p('name[;value]')} \\
 \hline
-\textbf{Description} & Renders an article container element with auto-generated ID and optional href built from \textit{url} and parameters. \textbf{Cursor rule (non-editing):} does not advance. \\
+\textbf{Description} & Embeds local or remote content. For local paths (or URLs matching the portal host), renders an \texttt{<article>} placeholder with an auto-generated ID and \texttt{href} loaded over WebSocket in the current session. For external absolute URLs, fetches and inlines the response body. Supports \textbf{p()} and \textbf{q()} to attach query parameters. \textbf{Cursor rule (non-editing):} does not advance. \\
 \hline
 \textbf{Example} & \\
 \hline
@@ -861,26 +886,51 @@ o('/item')p('id')
 \end{lstlisting}
 \end{tcolorbox}
 
-% v — eval expression
+% O — iframe embed
 \begin{tcolorbox}[tokenbox]
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
-\textbf{Token} & \wballsyn{v('expression')} \\
+\textbf{Token} & \wballsyn{O('url')p('name[;value]')} \\
 \hline
-\textbf{Description} & Evaluates a JavaScript expression at compile time and inlines the result. \textbf{Warning:} executes at layout compilation time, not render time. Use with caution. \textbf{Cursor rule (non-editing):} does not advance. \\
+\textbf{Description} & Renders a full-width, borderless \texttt{<iframe>} pointing to \textit{url}. Supports \textbf{p()} and \textbf{q()} to attach query parameters and \textbf{\textbackslash a()} for custom attributes. \textbf{Cursor rule (non-editing):} does not advance. \\
 \hline
 \textbf{Example} & \\
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=WBLL]
-v('new Date().getFullYear()')
+O('/preview')p('id;42')
 \end{lstlisting}
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=HTML]
-2025
+<iframe src="/preview?id=42" style="display:block;width:100%;height:100%;border:none;"></iframe>
+\end{lstlisting}
+\end{tcolorbox}
+
+% v — formatted literal / placeholder value
+\begin{tcolorbox}[tokenbox]
+{\small\setstretch{1.05}%
+\begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
+\textbf{Token} & \wballsyn{v('format;name;value')} \\
+\hline
+\textbf{Description} & Renders a formatted literal or WBPL-expanded \textit{value} using an optional numeric or date \textit{format} (as in \textbf{f}). If \textit{name} is provided (and does not start with \texttt{stw}), also assigns the unformatted value to placeholder \texttt{@@<name>} in both the session and current record context. \textbf{Cursor rule (non-editing):} does not advance. \\
+\hline
+\textbf{Example} & \\
+\hline
+\end{tabularx}}
+\begin{lstlisting}[style=wbll-appendix, language=WBLL]
+v('#,##0.00;total;1234.5')
+v(';;Hello @@username')
+\end{lstlisting}
+{\small\setstretch{1.05}%
+\begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
+\hline
+\end{tabularx}}
+\begin{lstlisting}[style=wbll-appendix, language=HTML]
+1,234.50
+Hello alice
 \end{lstlisting}
 \end{tcolorbox}
 
@@ -945,66 +995,76 @@ Flex children: First child | Second child
 \end{lstlisting}
 \end{tcolorbox}
 
-% x — horizontal bar (for plots)
+% x — chart X axis / progress bar
 \begin{tcolorbox}[tokenbox]
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
-\textbf{Token} & \wballsyn{x('width')} \\
+\textbf{Token} & \wballsyn{x('format[;label][;unit]')} or \wballsyn{x('ratio')} \\
 \hline
-\textbf{Description} & Renders a horizontal bar element for plots and visualizations: \texttt{<span style="display:inline-block; width:<width>px; height:1rem;"></span>}. The \textit{width} argument (in pixels) is optional; default = active field value. \textbf{Cursor rule (non-editing):} advances when \textit{width} is not specified (consuming active field value). \\
+\textbf{Description} & In a \texttt{Chart} content, declares the horizontal axis (one required) with optional numeric \textit{format}, axis \textit{label}, and \textit{unit}. Outside charts, renders an ARIA progress bar (\texttt{role="progressbar"}) when given a numeric ratio in $[0, 1]$ (out-of-range values render nothing). \textbf{Cursor rule (non-editing):} does not advance. \\
 \hline
 \textbf{Example} & \\
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=WBLL]
-// assuming active field value = 250
-x('100')
-x
+// Chart X axis:
+x('#,##0;Time;s')
+// Progress bar (50%):
+x('0.5')
 \end{lstlisting}
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=HTML]
-<span style="display:inline-block; width:100px; height:1rem;"></span>
-<span style="display:inline-block; width:250px; height:1rem;"></span>
+<div role="progressbar" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0.5" ...><div style="display:block;width:50%;height:1rem;background-color:currentColor"></div></div>
 \end{lstlisting}
 \end{tcolorbox}
 
-% y — vertical bar (for plots)
+% y — chart Y series axis / text
 \begin{tcolorbox}[tokenbox]
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
-\textbf{Token} & \wballsyn{y('height')} \\
+\textbf{Token} & \wballsyn{y('format[;label][;unit]')} \\
 \hline
-\textbf{Description} & Renders a vertical bar element for plots and visualizations: \texttt{<span style="display:inline-block; width:1rem; height:<height>px;"></span>}. The \textit{height} argument (in pixels) is optional; default = active field value. \textbf{Cursor rule (non-editing):} advances when \textit{height} is not specified (consuming active field value). \\
+\textbf{Description} & In a \texttt{Chart} content, declares a Y series axis (one or more required) with optional numeric \textit{format}, axis \textit{label}, and \textit{unit}, bound in order to connector fields. Outside charts, emits its WBPL-expanded text (or the active field value when omitted). \textbf{Cursor rule (non-editing):} advances only when omitted outside charts. \\
 \hline
 \textbf{Example} & \\
 \hline
 \end{tabularx}}
 \begin{lstlisting}[style=wbll-appendix, language=WBLL]
-// assuming active field value = 200
-y('150')
-y
+// Chart Y axis:
+y('#,##0.00;Revenue;EUR')
 \end{lstlisting}
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \hline
 \end{tabularx}}
-\begin{lstlisting}[style=wbll-appendix, language=HTML]
-<span style="display:inline-block; width:1rem; height:150px;"></span>
-<span style="display:inline-block; width:1rem; height:200px;"></span>
+\begin{lstlisting}[style=wbll-appendix]
+Declares a Y-axis series in Chart contents.
 \end{lstlisting}
 \end{tcolorbox}
 
-% z — reserved/no-op
+% z — chart Z color dimension / text
 \begin{tcolorbox}[tokenbox]
 {\small\setstretch{1.05}%
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
-\textbf{Token} & \wballsyn{z} \\
+\textbf{Token} & \wballsyn{z('format[;label][;unit]')} \\
 \hline
-\textbf{Description} & Reserved token; currently no-op (produces no output). May be used for future extensions. Non-editing; does not advance the field cursor. \\
+\textbf{Description} & In a \texttt{Chart} content, declares an optional color dimension (at most one) for numeric or categorical series coloring, with optional numeric \textit{format}, \textit{label}, and \textit{unit}. Outside charts, emits its WBPL-expanded text (or the active field value when omitted). \textbf{Cursor rule (non-editing):} advances only when omitted outside charts. \\
 \hline
-\textbf{Example} & No output. \\
+\textbf{Example} & \\
+\hline
 \end{tabularx}}
+\begin{lstlisting}[style=wbll-appendix, language=WBLL]
+// Chart color dimension:
+z(';Region')
+\end{lstlisting}
+{\small\setstretch{1.05}%
+\begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
+\hline
+\end{tabularx}}
+\begin{lstlisting}[style=wbll-appendix]
+Declares a color dimension and legend in Chart contents.
+\end{lstlisting}
 \end{tcolorbox}
