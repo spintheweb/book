@@ -46,7 +46,7 @@ The root element of a complete portal. Requires exactly one \texttt{webbase} per
     <role id="ai_agent" />
   </roles>
   <name>
-    <text xml:lang="en" slug="portal">Corporate Portal</text>
+    <text xml:lang="en">Corporate Portal</text>
   </name>
   <children>
     <page guid="p41eZz1dU5ZxBafbmZeyQEB" origin="w2FYn1HghFMNRz8sX5s32YP">
@@ -127,11 +127,11 @@ Every \texttt{option}'s \texttt{target} must resolve, in scope, to a webbase, ar
 
 \section{Localized Text (\texttt{name}, \texttt{layout}, \texttt{metadata})}
 \label{sec:xsd-name}
-Localizable fields are containers of one or more \texttt{text} elements, each qualified with \texttt{xml:lang} (IETF BCP\,47, e.g. \texttt{en}, \texttt{en-US}, \texttt{it}). The \texttt{name/text} element additionally requires a \texttt{slug} attribute (pattern \texttt{[a-z0-9]+([.-][a-z0-9]+)*}) used to compose URL-friendly paths. Each \texttt{metadata/text} holds a JSON object describing the element for humans and agentic AI---for example its purpose, technical notes, or ownership; the \webspinner{} maintains its \texttt{created}, \texttt{author}, and \texttt{modified} keys.
+Localizable fields are containers of one or more \texttt{text} elements, each qualified with \texttt{xml:lang} (IETF BCP\,47, e.g. \texttt{en}, \texttt{en-US}, \texttt{it}). On \texttt{area}, \texttt{webbaselet}, \texttt{page}, and \texttt{content}, the \texttt{name/text} element additionally requires a \texttt{slug} attribute (pattern \texttt{[a-z0-9]+([.-][a-z0-9]+)*}) used to compose URL-friendly paths; \texttt{webbase} omits \texttt{slug} because it is the portal root. Each \texttt{metadata/text} holds a JSON object describing the element for humans and agentic AI---for example its purpose, technical notes, or ownership; the \webspinner{} maintains its \texttt{created}, \texttt{author}, and \texttt{modified} keys.
 \begin{lstlisting}[language=XML,caption={Localized name with per-language slugs}]
 <name>
-  <text xml:lang="en" slug="portal.example.local">Portal Example</text>
-  <text xml:lang="it" slug="portale.esempio">Portale Esempio</text>
+  <text xml:lang="en" slug="products">Products</text>
+  <text xml:lang="it" slug="prodotti">Prodotti</text>
 </name>
 \end{lstlisting}
 

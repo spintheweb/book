@@ -32,7 +32,7 @@ The Layout API ensures that content presentation remains consistent across diffe
 \subsection{Text Preprocessor}
 \label{sec:text-preprocessor}
 
-The \wbol{} text preprocessor is a powerful engine that processes textual content before rendering, enabling:
+The \wbol{} text preprocessor processes textual content before rendering, supporting:
 
 \begin{itemize}
 \item Placeholder substitution using the \textbf{Webbase Placeholders Language (\wbpl{})}
@@ -85,8 +85,8 @@ Every \wbol{} element---\texttt{webbase}, \texttt{area}/\texttt{webbaselet}, \te
 \begin{description}
 \item[\textbf{guid}]: A unique identifier for the element, encoded as an attribute (GUID). Each element kind uses a distinct prefix (e.g., \texttt{w...} for webbases, \texttt{a...} for areas, \texttt{p...} for pages, \texttt{c...} for content), which the schema uses to type-check references.
 \item[\textbf{element name}]: The specific kind of the element is given by its XML tag itself---\texttt{webbase}, \texttt{area}, \texttt{webbaselet}, \texttt{page}, \texttt{content}, or \texttt{shortcut}---rather than by a separate discriminator attribute.
-\item[\textbf{name}]: A localizable name for the element: a \texttt{name} element containing one or more \texttt{text} children, each qualified with an \texttt{xml:lang} attribute (e.g., \texttt{en}, \texttt{it}) and, for \texttt{name}, a required \texttt{slug} attribute. Example: \lstinline[language=XML]|<name><text xml:lang="en" slug="rd">Research \& Development</text></name>|
-\item[\textbf{slug}]: A localizable, URL-friendly identifier, carried as the \texttt{slug} attribute on each \texttt{name/text} entry (one slug per language). Slugs contain only lowercase letters, numbers, periods, and hyphens.
+\item[\textbf{name}]: A localizable name for the element: a \texttt{name} element containing one or more \texttt{text} children, each qualified with an \texttt{xml:lang} attribute (e.g., \texttt{en}, \texttt{it}) and, for \texttt{area}, \texttt{webbaselet}, \texttt{page}, and \texttt{content}, a required \texttt{slug} attribute (\texttt{webbase} does not use \texttt{slug}). Example: \lstinline[language=XML]|<name><text xml:lang="en" slug="rd">Research \& Development</text></name>|
+\item[\textbf{slug}]: A localizable, URL-friendly identifier, carried as the \texttt{slug} attribute on each \texttt{name/text} entry (one slug per language) for navigable elements under a \texttt{webbase}. Slugs contain only lowercase letters, numbers, periods, and hyphens.
 \item[\textbf{metadata}]: Localizable metadata describing the element for developers, users, guests, and agentic AI: \texttt{text} children distinguished by \texttt{xml:lang}, each holding a JSON object (e.g., purpose and technical notes). The \webspinner{} maintains its \texttt{created}, \texttt{author}, and \texttt{modified} keys.
 \item[\textbf{visibility}]: Defines the visibility rules for the element based on user roles: a \texttt{visibility} element containing \texttt{role} entries, each pairing a role \texttt{id} with a \texttt{visibility} value (\texttt{true}, \texttt{false}, or a visibility function call). If a rule for a role is not defined, the visibility is determined by checking the parent element's visibility rules. This hierarchical check continues up to the root element. If no rule is found, the element is not visible by default.
 \item[\textbf{children}]: A \texttt{children} element containing an ordered mix of nested \texttt{area}, \texttt{webbaselet}, \texttt{page}, \texttt{content}, and \texttt{shortcut} elements, as constrained by the parent's type.
@@ -143,7 +143,7 @@ Other backends can be integrated through connector adapters that implement their
 \end{itemize}
 \end{description}
 
-This comprehensive approach to connector management ensures that \wbol{} can integrate seamlessly with complex enterprise data environments while maintaining accessibility and security standards.
+This connector model allows \wbol{} to integrate with heterogeneous enterprise data environments while maintaining accessibility and security rules.
 
 \subsection{STWArea}
 
@@ -238,6 +238,6 @@ All content types explicitly declare or request the data they interact with, and
 \section{Looking Forward}
 \label{sec:wbol-forward}
 
-A static portal, however well-structured, has limited utility in a dynamic business environment. The true power of an enterprise portal lies in its ability to present real-time, contextualized data. But how do we bridge the gap between the static structure of \wbol{} and the dynamic data living in enterprise systems?
+A static portal has limited utility in an active enterprise environment. The practical value of an enterprise portal lies in its ability to present real-time, contextualized data. How is the static structure of \wbol{} connected to dynamic data in enterprise systems?
 
-The next chapter introduces the \textbf{Webbase Placeholders Language (\wbpl{})}, a specialized language designed to embed dynamic queries and data-driven logic directly within your \wbol{} definitions. We will explore how \wbpl{} turns your static templates into living, breathing documents.
+The next chapter introduces the \textbf{Webbase Placeholders Language (\wbpl{})}, a language designed to embed dynamic queries and conditional logic inside \wbol{} definitions, turning static templates into data-driven documents.

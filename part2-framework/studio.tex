@@ -10,7 +10,7 @@
 \section{The Need for an Integrated Environment}
 \label{sec:studio-need}
 
-While the \wbol{} and \wbpl{} languages provide a powerful declarative framework for defining enterprise portals, and the \webspinner{} runtime offers a robust execution layer, the development experience can still be laborious. Without a dedicated toolset, a developer would be forced to:
+While the \wbol{} and \wbpl{} languages provide a declarative framework for defining enterprise portals, and the \webspinner{} runtime provides the execution layer, authoring and maintaining portals manually can be laborious. Without a dedicated toolset, a developer would be forced to:
 
 \begin{itemize}
     \item Write and edit complex \wbol{} files in a standard text editor, without syntax highlighting, validation, or autocompletion.
@@ -26,11 +26,11 @@ This fragmented workflow is inefficient, error-prone, and a significant barrier 
 
 The Spin the Web Studio is a webbased development environment designed specifically for building, testing, and managing \webbase{s}. It streamlines the entire development lifecycle, from initial design to final deployment, providing a single, coherent interface for all development tasks.
 
-Crucially, the Studio is not an external, standalone application. It is itself a \textbf{\webbaselet{}}, built using the very same technologies it helps to create. This has two profound implications:
+Crucially, the Studio is not an external, standalone application. It is itself a \textbf{\webbaselet{}}, built using the same technologies it edits. This has two practical implications:
 
 \begin{enumerate}
-    \item \textbf{The Ultimate Testing Ground}: The Studio serves as the primary testing ground for the \webspinner{} runtime and the entire Spin the Web framework. Every feature of the framework must be robust and performant enough to run the Studio itself.
-    \item \textbf{Part of the Virtualized Portal}: As a \webbaselet{}, the Studio can be seamlessly integrated into any \webbase{}. This allows developers with the appropriate permissions to access the development environment directly from within the live portal, making it a true part of the virtualized portal.
+    \item \textbf{Self-Hosting Verification}: The Studio serves as a practical verification target for the \webspinner{} runtime and the Spin the Web framework. Framework features must be reliable and fast enough to run the Studio itself.
+    \item \textbf{Part of the Virtualized Portal}: As a \webbaselet{}, the Studio can be integrated directly into any \webbase{}. Developers with the appropriate permissions can access the development environment directly within the running portal, making it part of the portal itself.
 \end{enumerate}
 
 \section{Studio Architecture and Activation}
@@ -48,10 +48,10 @@ Upon activation, the Studio transforms the portal interface into a full-featured
     \item[Main Section] Features a tabbed interface where the live portal is displayed in a persistent browser tab alongside other editors.
 \end{description}
 
-\subsection{Unique Browser Tab Integration}
+\subsection{Persistent Browser Tab Integration}
 \label{sec:studio-browser-tab}
 
-One of the Studio's most innovative features is its tab management system. The main section displays the live portal in a special browser tab that cannot be closed, ensuring developers always maintain visual connection to their running application. Portal resources such as files, configurations, and logs can be opened in separate tabs for editing and review.
+A notable design choice in the Studio is its tab management system. The main section displays the live portal in a persistent browser tab that cannot be closed, keeping a live view of the running application available during edits. Portal resources such as files, configurations, and logs can be opened in separate tabs for editing and review.
 
 This design creates an in-place development experience where:
 \begin{itemize}
@@ -105,7 +105,7 @@ A centralized dashboard for managing all portal resources:
 \end{itemize}
 
 \subsection{Live Preview and Deployment}
-The Studio provides a real-time preview of the portal as you build it. Developers can instantly see how their changes will look and behave. When development is complete, the Studio offers one-click deployment to staging or production environments.
+The Studio provides a live preview of the portal during development. Developers can inspect how changes render and behave, and deploy updates directly to staging or production environments.
 
 \section{Looking Forward}
 \label{sec:studio-forward}

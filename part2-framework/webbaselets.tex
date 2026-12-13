@@ -41,7 +41,7 @@ A \webbase{} represents a complete, self-contained portal. It includes:
     <role id="user" /><role id="developer" /><role id="leaddeveloper" /><role id="seo" />
     <role id="ai_agent" />
   </roles>
-  <name><text xml:lang="en" slug="portal">Corporate Portal</text></name>
+  <name><text xml:lang="en">Corporate Portal</text></name>
   <children>
     <area guid="a..." origin="w1234567890123456789012">
       <name><text xml:lang="en" slug="area">Area</text></name>
@@ -83,7 +83,7 @@ When this \webbaselet{} is integrated, the final URL for the page could be resol
 \section{Development Workflow}
 \label{sec:development-workflow}
 
-The \webbase{}/\webbaselet{} architecture enables sophisticated development workflows:
+The \webbase{}/\webbaselet{} architecture supports modular development workflows:
 
 \subsection{Modular Development}
 
@@ -195,7 +195,7 @@ A future ecosystem could include:
 Future tools could provide:
 \begin{itemize}
 \item Automated \webbaselet{} generation from requirements
-\item Intelligent \webbaselet{} recommendations based on usage patterns
+\item Automated \webbaselet{} recommendations based on usage patterns
 \item Automatic optimization of \webbaselet{} performance
 \item Predictive analytics for \webbaselet{} maintenance
 \end{itemize}
@@ -203,6 +203,6 @@ Future tools could provide:
 \section{Looking Forward}
 \label{sec:webbaselets-forward}
 
-We have now defined the languages (\wbol{}, \wbpl{}, \wbll{}) and the modular architecture (\webbaselet{s}) that form the static blueprint of a Spin the Web portal. But how is this blueprint brought to life? What is the machinery that parses these definitions, executes queries, enforces security, and renders the final user interface?
+We have now defined the languages (\wbol{}, \wbpl{}, \wbll{}) and the modular packaging model (\webbaselet{s}) that form the static specification of a Spin the Web portal. How is this specification executed at runtime—parsing definitions, executing queries, enforcing security, and rendering the user interface?
 
-The next chapter provides a detailed look at the \textbf{\webspinner{} Engine}, the high-performance runtime that serves as the heart of the Spin the Web project. We will explore its internal architecture, from request handling to final HTML rendering.
+The next chapter examines the \textbf{\webspinner{} Engine}, the runtime that executes Spin the Web portals, from request routing to HTML rendering.

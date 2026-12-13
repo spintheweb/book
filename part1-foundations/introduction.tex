@@ -13,9 +13,9 @@
 
 In today's digital economy, businesses operate through a complex web of disparate software systems—\erp{s}, \crm{s}, \bpms{s}, \mrp{s}, and much more. While individually capable, these systems often create siloed user experiences, forcing employees, customers, and partners to navigate multiple interfaces to perform their tasks. This fragmentation leads to inefficiency, poor user adoption, and a disjointed view of the enterprise.
 
-The \organization{} addresses this challenge head-on, guided by its eBranding philosophy: an organization's digital presence should be one coherent, role-aware channel, not a patchwork of siloed systems. \textbf{Spin the Web}, the framework, is how that philosophy is realized in practice. The word ``Spin'' is used in the sense of ``to weave,'' as a spider dynamically weaves a web. The project is designed to weave together disparate systems and user experiences into a single, coherent whole, based on Internet technologies. It introduces a new paradigm for developing web portals centered on three core components: a specialized language, the \textbf{Webbase Ontology Language (\wbol{})}; a server-side rendering engine, the \textbf{Web Spinner}; and a specialized \webbaselet{} for editing \webbase{s}, the \textbf{Spin the Web Studio}. The project's core mission is to enable the creation of unified, role-based web portals that act as a "virtualized enterprise"—a single, coherent digital channel for all business interactions.\footnote{Enterprises like SAP should prioritize robust data structures and business logic, exposing them through well-documented APIs rather than enforcing rigid user interfaces. While their ambition to “include the world” is commendable, the resulting environments often suffer from visual incoherence and operational friction with the enterprise's unique needs. \textit{Spin the Web} advocates a modular approach: let foundational systems focus on data integrity and process orchestration, while role-based portals handle presentation, interaction, and organizational identity. See Sections~\ref{sec:integration-vision} and~\ref{sec:ebranding-vision} for a deeper exploration of this architectural separation.}
+The \organization{} addresses this challenge, guided by its eBranding philosophy: an organization's digital presence should be a single, role-aware channel rather than a patchwork of siloed systems. \textbf{Spin the Web}, the framework, implements that philosophy in practice. The word ``Spin'' is used in the sense of ``to weave,'' reflecting how the framework connects disparate systems and user interfaces into a unified web portal. It uses a model for developing web portals centered on three core components: a declarative language, the \textbf{Webbase Ontology Language (\wbol{})}; a server-side rendering engine, the \textbf{Web Spinner}; and a specialized \webbaselet{} for editing \webbase{s}, the \textbf{Spin the Web Studio}. The project's goal is to build unified, role-based web portals that act as a "virtualized enterprise"—a single digital channel for business interactions.\footnote{Enterprises such as SAP should prioritize reliable data structures and business logic, exposing them through well-documented APIs rather than enforcing rigid user interfaces. \textit{Spin the Web} uses a modular approach: foundational systems manage data integrity and process orchestration, while role-based portals handle presentation, interaction, and organizational identity. See Sections~\ref{sec:integration-vision} and~\ref{sec:ebranding-vision} for details of this architectural separation.}
 
-It is important to note that Spin the Web is a professional framework. It is not a low-code/no-code platform for the general public, but rather a toolset for engineers building bespoke, enterprise-grade web portals. On this subject we could open a parenthesis: low-code/no-code platforms often promise ease of use and rapid development but frequently fall short when it comes to scalability, customization, and integration with existing systems. Spin the Web aims to fill this gap by providing a robust framework that empowers developers to create highly tailored solutions without being constrained by the limitations of low-code/no-code environments.
+Spin the Web is an engineering framework rather than a low-code/no-code platform for general consumers. While low-code/no-code tools often target quick prototyping, they can be constrained in scalability, customization, and integration with existing enterprise backends. Spin the Web provides a framework that enables developers to build tailored portal solutions without those constraints.
 
 \section{Understanding Web Portals}
 \label{sec:web-portals}
@@ -45,11 +45,11 @@ This principle does not ask an enterprise to resist change. It sets the directio
 
 The concept of the \textbf{\webbaselet{}} opens the door to a vision for the future of enterprise software. In this vision, monolithic and disparate systems like Enterprise Resource Planning (\erp{}), Customer Relationship Management (\crm{}), Business Process Management Systems (\bpms{}), and Manufacturing Resource Planning (\mrp{}) no longer need to exist in separate silos with their own disjointed user interfaces.
 
-Instead, the front-end of each of these critical business systems could be engineered as a self-contained \textbf{\webbaselet{}}. These \webbaselet{s} could then be seamlessly integrated into a single, unified enterprise \textbf{\webbase{}}.
+Instead, the front-end of each business system can be packaged as a self-contained \textbf{\webbaselet{}}. These \webbaselet{s} can then be integrated into a single enterprise \textbf{\webbase{}}.
 
-The result would be a high level of coherence and consistency across the entire enterprise software landscape. Users would navigate a single, familiar portal environment, moving effortlessly between what were once separate applications. This approach would not only improve the user experience but also simplify the development, deployment, and maintenance of enterprise front-ends.
+The result is a consistent interface across the enterprise software landscape. Users navigate a single portal environment, moving directly between previously separate applications. This simplifies development, deployment, and maintenance of enterprise front-ends.
 
-Extending large platforms can be costly. Spin the Web excels at adding smaller, targeted features that are often prohibitively expensive for major vendors to implement.
+Extending large monolithic platforms can be costly. Spin the Web is well suited to adding smaller, targeted features that are expensive to implement inside vendor-locked systems.
 
 \section{The Book Analogy}
 \label{sec:book-analogy}
@@ -78,7 +78,7 @@ The structure of a portal built with \wbol{} is typically organized around the c
 	\item Products \& Services (often publicly viewable)
 \end{itemize}
 
-The full potential of the portal is revealed when we consider the specific journeys of different users, or \textbf{personas}. The portal uses a role-based system to present a completely different experience to each user, tailored to their needs and permissions.
+The practical value of the portal is clearest when we consider the specific journeys of different users, or \textbf{personas}. The portal uses a role-based system to present a different view to each user, tailored to their responsibilities and permissions.
 
 \subsection{Example User Journeys}
 
@@ -115,14 +115,14 @@ The full potential of the portal is revealed when we consider the specific journ
 
 These user journeys demonstrate how \wbol{}'s hierarchical structure and role-based visibility rules work together to create a highly functional and personalized portal that serves as a central hub for the entire business ecosystem.
 
-\section{The Greater Vision: eBranding Through Portal Development}
+\section{eBranding Through Portal Development}
 \label{sec:ebranding-vision}
 
-This book's mission extends beyond technical instruction: the framework described in these pages exists in service of a philosophy, \gls{ebranding}, that precedes it. Creating coherent digital brand experiences in an era of fragmented enterprise systems is the goal; \wbol{}, the \webspinner{}, and the \studio{} are the means. The Spin the Web approach represents a perspective that organizations can present unified digital identities through thoughtful portal architecture, even when their underlying systems remain disparate. Rather than accepting the status quo of disconnected interfaces that force stakeholders to navigate multiple, inconsistent touchpoints, this framework proposes that portals can serve as the primary vehicle for eBranding—where an organization's digital presence reflects its true character and values. By embedding business processes, quality management principles, and organizational knowledge directly within portal structures, the framework suggests that portals can evolve from mere functional interfaces into authentic digital representations of the organization itself. This approach to portal development prioritizes stakeholder experience and organizational coherence, viewing the portal not as a collection of features but as an expression of how the organization wishes to engage with its various communities in the digital realm.
+The framework described in this book exists to support \gls{ebranding}: presenting a consistent digital channel for an organization even when its underlying systems remain separate. Rather than forcing stakeholders to navigate disconnected interfaces, portals serve as the primary channel for organizational workflows, business processes, quality management rules, and documentation. This approach treats the portal as a structured representation of how the organization operates and interacts with its internal and external stakeholders.
 
 \section{Looking Forward}
 \label{sec:looking-forward}
 
-This introduction has laid out the core problems of enterprise software fragmentation and presented the Spin the Web vision as a solution. But how does this vision translate from an abstract concept into a concrete digital entity? How can a portal truly become a "virtualized enterprise"?
+This introduction has outlined the problems of enterprise software fragmentation and summarized how Spin the Web addresses them. How is a portal structured in practice as a "virtualized enterprise"?
 
-The next chapter explores this concept in depth, detailing how the project's components work in concert to transform complex business structures into a tangible, unified digital experience.
+The next chapter examines this concept in detail, showing how the project's components combine disparate business structures into a unified web portal.

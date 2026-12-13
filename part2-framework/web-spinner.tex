@@ -250,7 +250,7 @@ The session maintains:
 \section{Request Routing and Processing}
 \label{sec:request-routing}
 
-The Web Spinner handles incoming HTTP requests through a sophisticated routing mechanism:
+The Web Spinner handles incoming HTTP requests through a hierarchical routing mechanism:
 
 \subsection{URL Parsing}
 
@@ -336,7 +336,7 @@ For each content request, the Web Spinner:
 \section{Connector Connection and Command Management}
 \label{sec:connector-management}
 
-The Web Spinner maintains a sophisticated connector management system:
+The Web Spinner maintains a connector management system:
 
 \subsection{Connection Pooling}
 
@@ -421,6 +421,6 @@ This architecture ensures that the Web Spinner can handle enterprise-scale workl
 \section{Looking Forward}
 \label{sec:webspinner-forward}
 
-At this point, we have a powerful engine and a sophisticated set of languages. However, asking developers to write raw \wbol{} in a text editor, manage resources via the command line, and test queries in a separate database tool would be laborious and inefficient. How can we streamline this development process?
+At this point, we have covered the runtime engine and the declarative languages. However, writing raw \wbol{} in a text editor, managing resources via the command line, and testing queries in a separate database tool is manual and error-prone.
 
-This is where the \textbf{Spin the Web Studio} comes in. The Studio, itself a \webbaselet{}, provides a comprehensive, integrated development environment for building, testing, and deploying \webbase{s}. It is the testing ground for the entire Web Spinner ecosystem and an essential tool for any serious developer. The next chapter will be dedicated to exploring the Studio's rich feature set.
+This is where the \textbf{Spin the Web Studio} comes in. The Studio, itself a \webbaselet{}, provides an integrated development environment for building, testing, and deploying \webbase{s}. It also serves as a practical verification target for the Web Spinner runtime and the primary authoring tool for the framework. The next chapter details the Studio's architecture and features.

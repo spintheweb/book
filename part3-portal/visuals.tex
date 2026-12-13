@@ -41,7 +41,7 @@ Navigation manifests user mental models of the structure. Layers:
 Design heuristics: prefer \textit{predictable repetition} (consistent placement) over novelty; minimize hover-only affordances; provide explicit focus order. Instrument navigation events to surface friction (abandoned path segments, loop behaviors).
 
 \paragraph{Image and Iconographic Navigation}\label{sec:image-nav}
-Navigation can also be accomplished through \textbf{clickable images}, floor-plan style ``planimetries'', diagrams, or semantically meaningful icons. These affordances are powerful for spatial, facilities, product catalog, or process topology exploration. To integrate them without sacrificing accessibility or scalability:
+Navigation can also be accomplished through \textbf{clickable images}, floor-plan style ``planimetries'', diagrams, or semantically meaningful icons. These affordances are effective for spatial, facilities, product catalog, or process topology exploration. To integrate them without sacrificing accessibility or scalability:
 \begin{itemize}
 	\item \textbf{Semantic Redundancy}: Every image-driven affordance must have a parallel text link or ARIA-labelled control to support screen readers and search indexing.
 	\item \textbf{Vector Over Raster}: Prefer SVG with distinct, focusable regions (using \texttt{<a>} or \texttt{role="link"}) instead of image maps on raster graphics; enables theming and high-DPI crispness.
@@ -76,7 +76,7 @@ Authorization governs data visibility; visual adaptation communicates scope with
 Avoid: duplicating Pages per role; mixing security logic into visual components instead of central policy engines.
 
 \section{Feedback, Ticketing, and Observability}
-Integrate a frictionless feedback loop aligned with structure (see \cref{chap:portal-contents} on instrumentation). Key UI constructs:
+Integrate a direct feedback loop aligned with structure (see \cref{chap:portal-contents} on instrumentation). Key UI constructs:
 \begin{itemize}
 	\item Inline issue trigger (icon/button) scoped to Page or Content block; auto-captures structural IDs, user locale, and viewport size.
 	\item Session timeline panel exposing recent navigation, feature flags, and performance spans for support replication.
@@ -131,4 +131,4 @@ User perception hinges on \textit{time to meaningful interaction}. Strategies:
 Instrument Web Vitals (LCP, INP, CLS) and map to structural IDs for precise remediation. Performance data should be browsable through an internal observability webbaselet.
 
 \section{Conclusion}
-A disciplined visual layer preserves semantic clarity while amplifying usability, trust, and brand presence. By keeping presentation orthogonal to structure, portals remain evolvable: new themes, devices, and interaction models can emerge without refactoring the underlying \wbol{} definitions. Visual excellence compounds: accessible, performant, token-driven interfaces reduce cognitive load and accelerate enterprise adoption.
+A disciplined visual layer preserves semantic clarity while supporting usability and brand consistency. By keeping presentation orthogonal to structure, portals remain maintainable: new themes, devices, and interaction models can be introduced without refactoring the underlying \wbol{} definitions. Consistent visual design—accessible, fast, and token-driven—reduces cognitive load and simplifies adoption.
