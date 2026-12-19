@@ -27,6 +27,8 @@ Every session exposes the following \texttt{@@stw} placeholders. They are restor
 \item[\texttt{@@stwlogin}] The login name. Its guest value is \texttt{guest}.
 \item[\texttt{@@stwloginname}] The display name. Its guest value is \texttt{Guest}.
 \item[\texttt{@@stwloginid}] The persistent user identifier. Its guest value is \texttt{-3}.
+\item[\texttt{@@stwroles}] Comma-separated list of effective session role identifiers (e.g., \texttt{guest} for a guest session).
+\item[\texttt{@@stwnow}] The current server-local ISO~8601 timestamp (\texttt{YYYY-MM-DDTHH:mm:ss}, without a trailing \texttt{Z}), resolved in real time on lookup and lazily cached once per substitution call.
 \end{description}
 
 The \texttt{@@stw} prefix is reserved for runtime session values. Record fields whose names begin with \texttt{stw}, without regard to case, are not copied into a content rendering context and therefore cannot override these placeholders.
@@ -38,12 +40,12 @@ The \texttt{@@stw} prefix is reserved for runtime session values. Record fields 
 
 \item[\textbf{Quoted Substitution}]: For quoted placeholders like \texttt{'@name'}, the engine replaces them with the value, automatically ensuring the value is correctly quoted and that any internal quotes are escaped. This is useful for safely embedding string values in languages like SQL.
 
-\item[\textbf{List Expansion}]: A special syntax exists for quoted placeholders followed by an ellipsis (\texttt{...}), such as \texttt{'@ids'...'}. This is designed to expand a comma-separated value into a properly quoted, comma-separated list (e.g., expanding a string \texttt{"1,2,3"} into \texttt{'1','2','3'}). This is particularly useful for generating SQL \texttt{IN} clauses.
+\item[\textbf{List Expansion}]: A special syntax exists for placeholders followed by an ellipsis (\texttt{...}), such as \texttt{'@ids'...} or unquoted \texttt{@ids...}. A quoted placeholder expands comma-separated items into individually quoted, quote-escaped items (e.g., \texttt{"1,2,3"} into \texttt{'1','2','3'}) for SQL \texttt{IN} clauses, while an unquoted \texttt{@ids...} expands trimmed items without quotes.
 \end{description}
 
 \subsection{Conditional Blocks}
 
-The language supports two types of conditional blocks that control whether a piece of text is included in the final output.
+The language supports two types of conditional blocks that control whether a piece of text is included in the final output. Square brackets (\texttt{[...]}) are evaluated before curly braces (\texttt{\{...\}}).
 
 \subsubsection{Curly Braces \{\texttt{...}\}}
 

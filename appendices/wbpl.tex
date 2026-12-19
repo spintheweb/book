@@ -22,7 +22,7 @@ A WBPL template contains placeholders marked by the \texttt{@} symbol. The most 
   \item \texttt{@name} — simple substitution of the value for \texttt{name}. A single \texttt{@} placeholder resolves first from cookies, then from URL querystring parameters.
   \item \texttt{@@fieldname} — double-\texttt{@} substitution. This can resolve from a query field, a session variable, an application variable shared across sessions, or an HTTP header such as \texttt{@@REQUEST\_METHOD}.
   \item \texttt{'@name'} or \texttt{"@name"} — quoted substitution; the engine quotes and escapes the inserted value.
-  \item \texttt{'@list'...} — list expansion; converts a comma-separated string into a quoted list for use in SQL \texttt{IN} clauses. If the @list is wrapped in quotes, the quotes are preserved around each item in the list. For example, \texttt{IN ('@list'...)} with \texttt{list=one,two,three} becomes \texttt{IN ('one','two','three')}.
+  \item \texttt{'@list'...} or \texttt{@list...} — list expansion; converts a comma-separated string into a comma-separated list for use in SQL \texttt{IN} clauses. If the @list is wrapped in quotes, the quotes are preserved around each item in the list (e.g., \texttt{IN ('@list'...)} with \texttt{list=one,two,three} becomes \texttt{IN ('one','two','three')}); unquoted \texttt{@list...} expands trimmed items without adding quotes.
 \end{itemize}
 
 \section{Session Login Placeholders}
@@ -32,6 +32,8 @@ Web Spinner guarantees the following session placeholders in every \wbpl{} conte
   \item[\texttt{@@stwlogin}] The login name; \texttt{guest} for a guest session.
   \item[\texttt{@@stwloginname}] The display name; \texttt{Guest} for a guest session.
   \item[\texttt{@@stwloginid}] The persistent user identifier; \texttt{-3} for a guest session.
+  \item[\texttt{@@stwroles}] Comma-separated list of effective session role identifiers; \texttt{guest} for a guest session.
+  \item[\texttt{@@stwnow}] The current server-local ISO~8601 timestamp (\texttt{YYYY-MM-DDTHH:mm:ss}, without a trailing \texttt{Z}), resolved in real time on lookup and lazily cached once per substitution call.
 \end{description}
 
 The \texttt{@@stw} prefix is reserved for runtime session state. Record fields beginning with \texttt{stw}, case-insensitively, are excluded from rendering placeholders and cannot override these values.
@@ -43,7 +45,7 @@ WBPL supports optional text blocks that are included only when their placeholder
 Text inside curly braces is kept only if at least one placeholder in the block is replaced successfully. If all placeholders are empty or missing, the entire block is removed.
 
 \subsection{Square brackets}
-Square brackets work like curly braces, but they also clean up one adjacent keyword when the block is removed. WBPL first checks for a removable word immediately after the closing bracket; if none is found, it then checks for a word immediately before the opening bracket. This is especially useful for SQL clauses such as \texttt{AND} or \texttt{OR}.
+Square brackets work like curly braces, and are evaluated before curly braces; they also clean up one adjacent keyword when the block is removed. WBPL first checks for a removable word immediately after the closing bracket; if none is found, it then checks for a word immediately before the opening bracket. This is especially useful for SQL clauses such as \texttt{AND} or \texttt{OR}.
 
 \paragraph{Example}
 \begin{lstlisting}[language=SQL,caption={WBPL conditional fragment with SQL cleanup}]
