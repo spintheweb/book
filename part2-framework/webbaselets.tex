@@ -3,206 +3,93 @@
 \chapter{Webbase and Webbaselets}
 \label{chap:webbaselets}
 
-\begin{quote}
-\textit{"The whole is more than the sum of its parts."} \\
-— Aristotle
-\end{quote}
+A \textbf{\webbase{}} is the complete \wbol{} 1.1 document describing a portal. A \textbf{\webbaselet{}} is a reusable, independently versioned \wbol{} module rooted at an area or \texttt{<webbaselet>} element. Separating domain modules from host portal configuration enables \textbf{systems orchestration through portals} across independent teams and backends.
 
-A complete \wbol{} document, representing a full portal, is called a \textbf{\webbase{}}. A key requirement for a valid \webbase{} is that it must contain exactly one \texttt{webbase} element, which serves as the root of the entire structure.
-
-However, it is also possible to create smaller, modular \wbol{} files called \textbf{\webbaselet{s}}. A \webbaselet{} is a \wbol{} document that does \emph{not} contain a \texttt{webbase} element. Instead, its root element must be a \texttt{webbaselet} (structurally an \texttt{area}, with an independent \texttt{version}). \webbaselet{s} are designed to be portable fragments that can be imported or included within a larger \webbase{}.
-
-This modularity ensures that the portal can evolve without requiring a monolithic update, promoting agility and long-term maintainability.
-
-\section{Webbase Structure}
+\section{Webbase and Webbaselet Structure}
 \label{sec:webbase-structure}
 
-A \webbase{} represents a complete, self-contained portal. It includes:
+A minimal \wbol{} 1.1 \webbase{} declares languages, a root \texttt{mainpage}, global \texttt{<visibility>} (the role registry), optional logical connector bindings, and child areas/webbaselets:
 
-\begin{description}
-\item[\textbf{Portal Configuration}]: The root \texttt{webbase} element containing global settings, supported languages, and connector definitions
-\item[\textbf{Navigation Hierarchy}]: A complete tree of areas, pages, and content elements that define the portal structure
-\item[\textbf{Security Model}]: Comprehensive visibility rules and role-based access controls throughout the hierarchy
-\item[\textbf{Data Integration}]: Connector configurations and command templates for dynamic content generation
-\end{description}
-
-\subsection{Webbase Example Structure}
-
-\begin{lstlisting}[language=XML,caption={Basic Webbase Structure in XML}]
-<?xml version="1.0" encoding="UTF-8"?>
+\begin{verbatim}
 <webbase xmlns="https://spintheweb.org/schemas/wbol.xsd"
-    guid="w1234567890123456789012" homepage="p876543210987654321"
-    protocol="https://" defaultLanguage="en">
-  <connectors>
-    <connector id="main" queryLanguage="SQL" connection-string="..." />
-  </connectors>
-  <roles>
-    <role id="root" /><role id="administrator" /><role id="guest" />
-    <role id="user" /><role id="developer" /><role id="leaddeveloper" /><role id="seo" />
-    <role id="ai_agent" />
-  </roles>
-  <name><text xml:lang="en">Corporate Portal</text></name>
+         uuid="w0000000000000000000001"
+         langs="en it"
+         mainpage="p0000000000000000000001">
+  <name>
+    <text xml:lang="en">Operations Portal</text>
+    <text xml:lang="it">Portale Operazioni</text>
+  </name>
+  <visibility>
+    <role id="guest" visibility="true"/>
+    <role id="user" visibility="true"/>
+    <role id="administrator" visibility="true"/>
+    <role id="developer" visibility="true"/>
+    <role id="leaddeveloper" visibility="true"/>
+    <role id="seo" visibility="true"/>
+    <role id="ai_agent" visibility="false"/>
+  </visibility>
+  <connectors/>
   <children>
-    <area guid="a..." origin="w1234567890123456789012">
-      <name><text xml:lang="en" slug="area">Area</text></name>
-    </area>
+    <webbaselet uuid="aCal0000000000000000001"
+                src="https://example.org/webbaselets/Calibration.wbol"/>
   </children>
 </webbase>
-\end{lstlisting}
+\end{verbatim}
 
-\subsection{Webbaselet Definition}
+Credentials and connection strings never belong inside \wbol{}. Instead, a data-backed \webbaselet{} declares a logical PostgreSQL requirement in its area's localized JSON \texttt{metadata}:
 
-A \webbaselet{} is a valid \wbol{} document whose root element is a \texttt{webbaselet}.
+\begin{verbatim}
+{
+  "purpose": "ISO metrology and calibration tracking",
+  "domain": "quality",
+  "requires": {
+    "connector": {
+      "name": "calibration",
+      "kind": "sql",
+      "tables": ["instruments", "calibrations"],
+      "views": [],
+      "ddl": "CREATE TABLE IF NOT EXISTS instruments (...);"
+    }
+  }
+}
+\end{verbatim}
 
-\begin{lstlisting}[language=XML,caption={Example of a Webbaselet in XML}]
-<webbaselet xmlns="https://spintheweb.org/schemas/wbol.xsd"
-    guid="aHRWebbaseletRoot1" version="1.0.0">
-  <name><text xml:lang="en" slug="human-resources">Human Resources</text></name>
-  <children>
-    <page guid="pHRDirectory0001" origin="aHRWebbaseletRoot1">
-      <name><text xml:lang="en" slug="directory">Employee Directory</text></name>
-      <metadata><text xml:lang="en">{"purpose": "Employee directory"}</text></metadata>
-    </page>
-  </children>
-</webbaselet>
-\end{lstlisting}
+A \texttt{leaddeveloper} or \texttt{root} binds that logical name to a configured PostgreSQL connector in \texttt{connectors.json}. Bindings are stored per area UUID in the host portal, keeping the shared \webbaselet{} portable across environments.
 
-\subsection{Namespace Isolation}
-
-Each \webbaselet{} is imported under its own subtree, rooted at its \texttt{webbaselet} element's \texttt{guid}; slugs are scoped to that subtree so different \webbaselet{s} can reuse the same slug without colliding.
-
-\begin{lstlisting}[language=XML,caption={Webbaselet slug scoping}]
-<webbaselet xmlns="https://spintheweb.org/schemas/wbol.xsd"
-    guid="aHRWebbaseletRoot1" version="1.0.0">
-  <name><text xml:lang="en" slug="human-resources">Human Resources</text></name>
-</webbaselet>
-\end{lstlisting}
-
-When this \webbaselet{} is integrated, the final URL for the page could be resolved to \texttt{/human-resources/directory}, with the engine managing any potential conflicts.
-
-\section{Development Workflow}
+\section{Linked and Built-In Webbaselets}
 \label{sec:development-workflow}
 
-The \webbase{}/\webbaselet{} architecture supports modular development workflows:
+\webspinner{} supports three module attachment forms (\texttt{stwComponents/stwLinkedWebbaselets.js}):
 
-\subsection{Modular Development}
+\begin{description}
+\item[\textbf{Inline \webbaselets{}}] Embedded directly inside the root \wbol{} file under \texttt{<children>}.
+\item[\textbf{Root-linked \webbaselets{}}] Attached exclusively at the portal root via \texttt{<webbaselet uuid="..." src="..."/>} (HTTPS URLs only for remote sources). Remote fetches enforce \texttt{stwNetGuard.js} SSRF blocking (no private, loopback, or link-local hosts), manual redirect re-validation, a \texttt{15\,s} timeout, and a \texttt{2\,MiB} size cap.
+\item[\textbf{Built-in project-managed \webbaselets{}}] \texttt{stwCommon.wbol} (authentication, OIDC, profile, user admin, header widgets, Appearance CSS editor, self-bootstrapping Tickets) is loaded at startup. \texttt{stwStudio.wbol} loads when \texttt{ALLOW\_DEV=true}. Under \texttt{DEPLOYED=true}, Studio is hidden from the tree and Common is read-only; under \texttt{DEPLOYED=false}, both can be edited locally.
+\end{description}
 
-Different teams can work on separate \webbaselet{s} simultaneously:
-\begin{itemize}
-\item HR team develops employee self-service \webbaselet{}
-\item Sales team develops customer portal \webbaselet{}
-\item IT team develops system administration \webbaselet{}
-\item Each team can test independently before integration
-\end{itemize}
-
-\subsection{Versioning and Release Management}
-
-\webbaselet{s} support independent versioning:
-\begin{itemize}
-\item Each \webbaselet{} maintains its own version number
-\item Compatible versions can be mixed within a single \webbase{}
-\item Rollback capabilities for individual \webbaselet{s}
-\item A/B testing of different \webbaselet{} versions
-\end{itemize}
-
-\subsection{Testing and Quality Assurance}
-
-Modular architecture improves testing:
-\begin{itemize}
-\item Unit testing of individual \webbaselet{s}
-\item Integration testing of \webbaselet{} combinations
-\item Isolated regression testing when updating specific \webbaselet{s}
-\item Performance testing of high-traffic \webbaselet{s}
-\end{itemize}
+When a developer saves changes to an HTTPS-linked \webbaselet{}, \webspinner{} writes a local override file (\texttt{<uuid>.wbol}) alongside the main \webbase{} rather than mutating the remote source. Approved local overrides are recorded by SHA-256 digest in \texttt{<webbase>.forks.json} under \texttt{leaddeveloper}/\texttt{root} authority.
 
 \section{Governance and Security}
 \label{sec:governance-security}
 
-The modular architecture supports enterprise governance requirements:
-
-\subsection{Access Control}
-
-\webbaselet{s} can implement their own security models:
 \begin{itemize}
-\item Role-based permissions specific to \webbaselet{} functionality
-\item Integration with enterprise identity providers
-\item Audit trails for \webbaselet{}-specific actions
-\item Data loss prevention for sensitive \webbaselet{s}
+\item \textbf{UUID uniqueness}: Linked modules are checked for UUID collisions at load time.
+\item \textbf{RBV enforcement}: Elements inside a \webbaselet{} remain subject to host portal roles and \gls{rbv} rules; \webbaselet{} provenance never bypasses host authorization.
+\item \textbf{Credential isolation}: Secrets reside in host \texttt{connectors.json} or environment variables (\texttt{clientSecretEnv}), never in shared \wbol{} files.
+\item \textbf{Version control}: Portal XML and local overrides are plain files managed in Git. Features such as per-\webbaselet{} A/B testing, DLP policies, or independent IdP bindings are not part of \texttt{v1.0.0}.
 \end{itemize}
 
-\subsection{Compliance}
-
-Different \webbaselet{s} can meet different compliance requirements:
-\begin{itemize}
-\item GDPR compliance for EU customer data \webbaselet{s}
-\item SOX compliance for financial reporting \webbaselet{s}
-\item HIPAA compliance for healthcare-related \webbaselet{s}
-\item Industry-specific regulations for specialized \webbaselet{s}
-\end{itemize}
-
-\subsection{Change Management}
-
-\webbaselet{} deployment can be controlled through governance processes:
-\begin{itemize}
-\item Approval workflows for \webbaselet{} updates
-\item Automated testing before \webbaselet{} deployment
-\item Rollback procedures for problematic \webbaselet{s}
-\item Change impact analysis for \webbaselet{} modifications
-\end{itemize}
-
-\section{Performance and Scalability}
+\section{Loading and Scaling Behavior}
 \label{sec:performance-scalability}
 
-The modular architecture provides performance benefits:
+In \texttt{v1.0.0}, \webspinner{} \textbf{eagerly loads} the root \webbase{}, built-in modules, and all linked \webbaselets{} into one in-memory element tree at startup before accepting requests. Selective lazy loading/unloading per role and distributed per-\webbaselet{} hosting are not implemented; scaling beyond a single Node.js process requires externalized state planned for post-\texttt{v1.0.0} releases.
 
-\subsection{Selective Loading}
-
-The Web Spinner can optimize performance by:
-\begin{itemize}
-\item Loading only \webbaselet{s} relevant to the current user's roles
-\item Lazy loading of \webbaselet{s} when first accessed
-\item Caching frequently used \webbaselet{s} in memory
-\item Unloading unused \webbaselet{s} to conserve resources
-\end{itemize}
-
-\subsection{Distributed Deployment}
-
-\webbaselet{s} can be deployed across multiple servers:
-\begin{itemize}
-\item High-traffic \webbaselet{s} on dedicated servers
-\item Geographic distribution of region-specific \webbaselet{s}
-\item Load balancing based on \webbaselet{} usage patterns
-\item Failover capabilities for critical \webbaselet{s}
-\end{itemize}
-
-\section{Future Evolution}
+\section{Catalog and Evolution}
 \label{sec:future-evolution}
 
-The \webbase{}/\webbaselet{} architecture is designed to support future enhancements:
-
-\subsection{Marketplace Integration}
-
-A future ecosystem could include:
-\begin{itemize}
-\item Third-party \webbaselet{} marketplace
-\item Certified \webbaselet{s} from trusted vendors
-\item Community-contributed open-source \webbaselet{s}
-\item Enterprise \webbaselet{} repositories
-\end{itemize}
-
-\subsection{AI-Driven Development}
-
-Future tools could provide:
-\begin{itemize}
-\item Automated \webbaselet{} generation from requirements
-\item Automated \webbaselet{} recommendations based on usage patterns
-\item Automatic optimization of \webbaselet{} performance
-\item Predictive analytics for \webbaselet{} maintenance
-\end{itemize}
+The public \texttt{webbaselets} repository (\texttt{Apache-2.0}) hosts reusable domain modules starting with \texttt{Calibration.wbol} (complete bilingual \texttt{en}/\texttt{it} metrology suite) and a \texttt{BPMS.wbol} stub. Future roadmap additions expand the catalog across CRM, ERP, MRP, BPMS, MES, HR, and QC domains.
 
 \section{Looking Forward}
 \label{sec:webbaselets-forward}
 
-We have now defined the languages (\wbol{}, \wbpl{}, \wbll{}) and the modular packaging model (\webbaselet{s}) that form the static specification of a Spin the Web portal. How is this specification executed at runtime—parsing definitions, executing queries, enforcing security, and rendering the user interface?
-
-The next chapter examines the \textbf{\webspinner{} Engine}, the runtime that executes Spin the Web portals, from request routing to HTML rendering.
+\cref{chap:web-spinner} documents the \webspinner{} runtime that loads these models, enforces \gls{rbv}, executes connectors, and serves HTTP and WebSocket traffic.

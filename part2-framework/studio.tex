@@ -1,115 +1,69 @@
 % Chapter 10: Spin the Web Studio
-\chapter{Spin the Web Studio: An Integrated Development Environment}
+
+\chapter{\studio{}}
 \label{chap:studio}
 
-\begin{quote}
-\textit{"The best way to predict the future is to invent it."} \\
-— Alan Kay
-\end{quote}
+\studio{} (\texttt{webbaselets/stwStudio.wbol}) is the built-in authoring \webbaselet{} for inspecting and modifying a live \webbase{}. It ships inside \webspinner{}, loads automatically when \texttt{ALLOW\_DEV=true}, opens at \texttt{/stws} on developer login, and toggles in-place via \textbf{Alt+F12}. Viewports at or below \texttt{1024\,px} disable Studio.
 
-\section{The Need for an Integrated Environment}
+\section{Purpose}
 \label{sec:studio-need}
 
-While the \wbol{} and \wbpl{} languages provide a declarative framework for defining enterprise portals, and the \webspinner{} runtime provides the execution layer, authoring and maintaining portals manually can be laborious. Without a dedicated toolset, a developer would be forced to:
+Editing raw multi-language \wbol{} XML with embedded \wbll{} layouts, UUID references, and \gls{rbv} flags manually is error-prone. \studio{} provides structured forms, tree manipulation, role-filtered preview, and connector inspection directly against the running \webspinner{} model.
 
-\begin{itemize}
-    \item Write and edit complex \wbol{} files in a standard text editor, without syntax highlighting, validation, or autocompletion.
-    \item Manage portal resources, such as connectors and user roles, through command-line interfaces or direct database manipulation.
-    \item Create and test \wbpl{} queries in a separate database management system, disconnected from the portal context.
-    \item Manually compile and deploy the \webbase{} to see the results of any changes.
-\end{itemize}
-
-This fragmented workflow is inefficient, error-prone, and a significant barrier to productivity. To address these challenges, the \textbf{Spin the Web Studio} was created.
-
-\section{Introducing the Spin the Web Studio}
+\section{Built-In Webbaselet Model}
 \label{sec:studio-intro}
 
-The Spin the Web Studio is a webbased development environment designed specifically for building, testing, and managing \webbase{s}. It streamlines the entire development lifecycle, from initial design to final deployment, providing a single, coherent interface for all development tasks.
+Because \studio{} is itself defined in \wbol{} and executed by \webspinner{}, it dogfoods the runtime's forms, tables, tabs, menus, modals, WebSocket events, and built-in \texttt{wbol}/\texttt{assistant} connectors. Under \texttt{DEPLOYED=true}, Studio is hidden from the editable \webbase{} tree and Common is read-only; under \texttt{DEPLOYED=false}, both can be edited.
 
-Crucially, the Studio is not an external, standalone application. It is itself a \textbf{\webbaselet{}}, built using the same technologies it edits. This has two practical implications:
-
-\begin{enumerate}
-    \item \textbf{Self-Hosting Verification}: The Studio serves as a practical verification target for the \webspinner{} runtime and the Spin the Web framework. Framework features must be reliable and fast enough to run the Studio itself.
-    \item \textbf{Part of the Virtualized Portal}: As a \webbaselet{}, the Studio can be integrated directly into any \webbase{}. Developers with the appropriate permissions can access the development environment directly within the running portal, making it part of the portal itself.
-\end{enumerate}
-
-\section{Studio Architecture and Activation}
+\section{Interface Layout}
 \label{sec:studio-architecture}
 
-The Studio operates as a specialized \webbaselet{} that is added to the portal \webbase{} and is accessible to users with developer permissions when they log in. The studio remains hidden until activated by the developer using the keyboard shortcut \textbf{Alt+F12}.
+\studio{} keeps authoring chrome in the top-level shell and renders the live portal preview inside a same-origin \texttt{<iframe>}:
 
-Upon activation, the Studio transforms the portal interface into a full-featured development environment with the following key components:
+\begin{itemize}
+\item \textbf{Activity Bar}: Switches between four left-sidebar views (Structure, Search, Explorer, Settings).
+\item \textbf{Main Area}: Persistent Portal preview tab alongside opened file and image tabs.
+\item \textbf{Right Panel (optional)}: AI Assistant tab when \texttt{ALLOW\_AI=true}.
+\item \textbf{Modeless Element Editors}: Session-locked floating dialogs for editing element properties without navigating away from the preview.
+\end{itemize}
 
-\begin{description}
-    \item[Action Bar] Provides quick access to the Studio functions.
-    \item[Side Bar] Houses multiple views including interactive \webbase{} hierarchy, portal folder contents, search capabilities, debugging tools, source control integration, and Studio settings.
-    \item[Status Bar] Displays development status information, compilation results, and system feedback.
-    \item[Panel] Contains additional development tools, terminal access, and debugging output.
-    \item[Main Section] Features a tabbed interface where the live portal is displayed in a persistent browser tab alongside other editors.
-\end{description}
+There is no bottom terminal/debugger panel, status bar, built-in Git/source-control sidebar, or theme-preference panel in \texttt{v1.0.0}.
 
-\subsection{Persistent Browser Tab Integration}
+\section{Portal Preview Tab}
 \label{sec:studio-browser-tab}
 
-A notable design choice in the Studio is its tab management system. The main section displays the live portal in a persistent browser tab that cannot be closed, keeping a live view of the running application available during edits. Portal resources such as files, configurations, and logs can be opened in separate tabs for editing and review.
+The preview \texttt{<iframe>} loads the portal over the same origin and synchronizes edits saved through Studio immediately in memory. Manual edits made to \wbol{} files on disk outside Studio require a \webspinner{} restart.
 
-This design creates an in-place development experience where:
-\begin{itemize}
-    \item Changes to \wbol{} files are immediately reflected in the persistent portal view
-    \item Developers can interact with the live portal while simultaneously editing its underlying code
-    \item The development environment becomes part of the portal ecosystem rather than an external tool
-\end{itemize}
-
-\subsection{Side Bar Navigation}
+\section{Activity Bar Views}
 \label{sec:studio-sidebar}
 
-The Studio's side bar provides comprehensive navigation and development tools through multiple specialized views:
-
 \begin{description}
-    \item[Interactive \webbase{} Hierarchy] A tree view displaying the complete structure of the \webbase{}, allowing developers to navigate between \webbaselets{}, connectors, and configurations with visual context.
-    \item[Portal Primary Folder Contents] Direct access to the portal's file system, enabling quick file management and resource organization.
-    \item[Search] Comprehensive search capabilities across both \webbase{} definitions and folder contents, supporting pattern matching and content searches.
-    \item[Debugging] Integrated debugging tools for \wbpl{} queries, \webbaselet{} execution, and runtime diagnostics.
-    \item[Source Control] Built-in version control integration for tracking changes to \webbase{} definitions and portal resources.
-    \item[Studio Settings] Customization options for the development environment, including themes, editor preferences, and workflow configurations.
+\item[\textbf{Structure}] Interactive \webbase{} tree supporting drag-and-drop and keyboard reordering, creation, deletion, and a \textbf{Visibility preview} role filter displaying combined \gls{rbv} eye indicators per node.
+\item[\textbf{Search}] Text/regex search across accessible \wbol{} element fields via \texttt{/wbol/search} (does not index \texttt{public/} files).
+\item[\textbf{Explorer}] Lightweight editor for text and image files under \texttt{public/} (up to \texttt{2\,MiB}; not a general asset upload library).
+\item[\textbf{Settings}] Management UI for \texttt{connectors.json} (credentials redacted on read; Node and \texttt{fs} restricted to \texttt{root}) and custom \gls{rbv} role definitions.
 \end{description}
 
-\section{Key Features of the Studio}
+\section{Authoring Capabilities}
 \label{sec:studio-features}
 
-The Studio is organized into several key modules, each addressing a specific aspect of \webbase{} development.
+\subsection{Element Editors}
 
-\subsection{The WBOL Editor}
-A rich text editor with full support for the \wbol{} syntax, featuring:
-\begin{itemize}
-    \item Syntax highlighting for improved readability.
-    \item Real-time validation to catch errors as you type.
-    \item Autocompletion for element names and properties.
-    \item A hierarchical tree view for easy navigation of the \webbase{} structure.
-\end{itemize}
+Modeless editors organize each element into focused tabs: General (names, slugs, CSS class, type, section, sequence, shortcut target), Visibility (per-role \texttt{true}/\texttt{false}/inherit flags), Options (localized nested option trees), Metadata (structured governance manifest editor for purpose, domain, owner, CIA \texttt{0--5} indices, policies, and tags), and Connector bindings. Code fields use Ace (\texttt{F2} modal expansion, \texttt{Ctrl+Space} \wbll{} symbol completions) and display human-readable slug paths normalized back to UUIDs on save. Editors do not run full XSD validation on every keystroke.
 
-\subsection{The WBPL Command Builder}
-An interactive tool for creating, testing, and debugging \wbpl{} queries:
-\begin{itemize}
-    \item A graphical interface for building complex queries.
-    \item The ability to execute queries against live connectors and view the results instantly.
-    \item A "persona simulator" to test queries under different user roles and contexts.
-\end{itemize}
+\subsection{Query Builder}
 
-\subsection{Resource Management}
-A centralized dashboard for managing all portal resources:
-\begin{itemize}
-    \item \textbf{Connector Configuration}: Connect to and manage various connectors (databases, APIs, etc.).
-    \item \textbf{User and Role Management}: Define user roles and assign permissions.
-    \item \textbf{Asset Library}: Upload and manage static assets like images, CSS, and JavaScript files.
-\end{itemize}
+\texttt{stwStudioQueryBuilder.js} provides an in-process modal showing connector schemas, placeholder inputs, and live preview results (capped at 100 rows). There is no drag-and-drop graphical SQL builder and no end-user persona simulator.
 
-\subsection{Live Preview and Deployment}
-The Studio provides a live preview of the portal during development. Developers can inspect how changes render and behave, and deploy updates directly to staging or production environments.
+\subsection{AI Assistant Integration}
+
+When \texttt{ALLOW\_AI=true} and the companion loopback Assistant service (\texttt{127.0.0.1:11435}, Gemini Interactions API v1 or local Ollama) is configured, developers can share an element's schema-only context (privacy-filtered by \texttt{STW\_ASSISTANT\_MAX\_CLOUD\_PRIVACY}) and receive structured edit/create proposals. Nothing writes until the developer clicks \textbf{Apply proposal}.
+
+\subsection{Saving Changes}
+
+\textbf{Save webbase} (\texttt{leaddeveloper}/\texttt{root}) executes an atomic SHA-256-checked save (\texttt{stwWBOLSave.js}), validating round-tripped XML and writing local \texttt{<uuid>.wbol} overrides for HTTPS-linked \webbaselets{}. No built-in staging-to-production deployment pipeline exists in \texttt{v1.0.0}.
 
 \section{Looking Forward}
 \label{sec:studio-forward}
 
-The Spin the Web Studio completes the conceptual picture of the framework, providing the development environment necessary to move from Foundations to Framework to working Portal. It transforms \webbase{} development from a manual, error-prone task into a streamlined, interactive experience.
-
-Now that we have covered the complete set of tools in the framework—from the declarative languages to the runtime and the IDE—the next chapter will ground these concepts in reality. We will examine the specific technology stack and implementation details of the reference Web Spinner, revealing how these architectural principles are translated into running code.
+\cref{chap:technology} summarizes the Node.js runtime stack, dependencies, licensing, and repository layout of \webspinner{}.

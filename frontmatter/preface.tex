@@ -5,58 +5,51 @@
 
 \section*{Why This Book}
 
-Organizations typically operate multiple disparate enterprise systems, each with its own interface, data model, and interaction conventions. Employees switch between separate applications, customers interact with disconnected endpoints, and partners encounter inconsistent integration patterns. Because these systems remain siloed, portal and integration efforts often fall short of providing a unified user interface.
+Organizations operate multiple autonomous systems—ERP, CRM, MRP, BPMS, custom databases, SaaS tools, and AI-built services—each with its own interface, authentication model, and interaction conventions. Users switch between disconnected applications, while stakeholders encounter inconsistent rules and fragmented data access.
 
-Spin the Web emerged from practical experience with this fragmentation. After building custom integrations and maintaining separate user interfaces across disconnected enterprise systems, it became clear that a different architectural approach was needed.
+Spin the Web addresses this fragmentation at the portal layer. Originating in practical multi-stakeholder consulting work in 1998, it separates declarative portal structure from backend internals and runtime execution.
 
 \section*{What Makes This Different}
 
-Before it is a framework, Spin the Web is a philosophy: \gls{ebranding}, the practice of virtualizing all virtualizable aspects of an organization---its brand, processes, and relationships---into a single, coherent digital channel. The \organization{} stewards this philosophy; the \textbf{Spin the Web framework} (\wbol{}, the \webspinner{}, and the \studio{}) is how the Project turns it into working software. The philosophy comes first because it defines the goal---a unified digital identity for the organization---while the framework is the evolving technical means to that goal.
+Spin the Web treats the \gls{portal} as an operational layer for \textbf{\gls{orchestration}} rather than a replacement for backend software. Underlying systems retain their data integrity, domain logic, and release cycles behind connectors, while the portal unifies presentation, navigation, localization, \gls{rbv} authorization, and governance metadata under one specification:
 
-This book proposes integrating disparate systems at the user-experience level in addition to the data level. The \wbol specification provides a way to describe portal structures that can encompass any type of enterprise system. The \webspinner runtime interprets WBOL to support real-time content delivery. The \studio provides tools to build and maintain these portals.
+\begin{itemize}
+\item \textbf{\wbol{} 1.1} models the portal as a validated XML \webbase{}.
+\item \textbf{\webspinner{}} interprets that model in memory, serving HTTP page templates, WebSocket content updates, signed actions, and read-only \texttt{stw.agent.v1} blueprints.
+\item \textbf{\studio{}} runs as a built-in \webbaselet{} for in-place authoring and inspection.
+\end{itemize}
 
-The approach centers on the "virtualized enterprise"---a single digital interface that adapts to each user's roles and requirements, whether the user is a customer, employee, supplier, or partner. Rather than serving solely as a portal toolkit, the framework models how an organization structures and presents its functions digitally.
-
-At its core is a simple principle: the digital ecosystem must be adapted to the enterprise, not the enterprise to the ecosystem.
+The governing rule is straightforward: adapt the digital interface layer to the organization's processes and roles, not the organization to fragmented vendor interfaces.
 
 \section*{Who Should Read This Book}
 
-This book is written for software developers, enterprise architects, and technology leaders responsible for building or maintaining web-based enterprise systems. While the concepts are accessible to developers with general web development experience, the focus is on enterprise solutions that require a solid understanding of system integration, security, and scalability.
+This book targets software developers, systems architects, and technical leaders designing or operating multi-system portals:
 
-Specifically, this book will be valuable to:
 \begin{itemize}
-\item Full-stack developers building enterprise web applications
-\item System architects designing portal solutions
-\item Development team leads planning integration strategies
-\item Technology consultants working with enterprise clients
-\item CIOs and CTOs evaluating portal technologies
+\item Full-stack developers implementing portal interfaces and connectors
+\item Systems architects decoupling UI and access control from backend vendors
+\item Engineering leads planning incremental legacy modernization and AI-assisted workflows
+\item CTOs and CIOs evaluating open, auditable orchestration architectures
 \end{itemize}
 
 \section*{How This Book Is Organized}
 
-The book follows a four-part progression: philosophy and foundations, the technical framework, portal implementation, and expansion into a network of portals.
-
-\textbf{Part I: The Foundations} introduces the eBranding philosophy and the historical and conceptual foundations of Spin the Web.
-
-\textbf{Part II: The Framework} develops the technical foundations: the \wbol, \wbpl, and \wbll languages, the \webspinner runtime, and the \studio development environment.
-
-\textbf{Part III: The Portal} applies the framework to portal implementation, covering content structure, presentation, user experience, and practical methods.
-
-\textbf{Part IV: A Network of Portals} looks beyond individual portals to their expansion and interconnection through agentic AI, interoperability, and machine-to-machine communication.
-
-Each part builds upon previous concepts while remaining sufficiently self-contained for reference use.
+\begin{description}
+\item[\textbf{Part I: The Foundations}] Covers historical origins, portal orchestration challenges, operational portal modeling, and the core architecture.
+\item[\textbf{Part II: The Framework}] Specifies \wbol{}, \wbpl{}, and \wbll{}, along with \webbaselets{}, \webspinner{}, \studio{}, and the reference runtime stack.
+\item[\textbf{Part III: The Portal}] Applies the framework to organizational workflows, content structure, metadata, navigation, accessibility, and theming.
+\item[\textbf{Part IV: A Network of Portals}] Examines machine-readable portals, agentic interfaces (\texttt{stw.agent.v1}), and cross-portal interoperability.
+\end{description}
 
 \section*{About the Spin the Web Project}
 
-The \organization{} is, above all, the steward of the eBranding philosophy: the conviction that an organization's digital presence should be one coherent, role-aware channel rather than a patchwork of disconnected systems. Its mission is to divulge, manage, and evolve that philosophy and the Spin the Web framework built to serve it, while keeping both free to use. The Project stewards specifications (\wbol, \wbpl, \wbll), reference implementations (the \webspinner and \studio), and ecosystem guidance so that individuals and organizations can adopt, extend, and interoperate without vendor lock-in.
-
-To that end, this book documents the conceptual model and provides practical, implementation-oriented guidance. Where contributions, governance, or trademark policies are relevant, they are handled transparently by the Project.
+The \organization{} is an open-source project maintaining specifications (\wbol{}, \wbpl{}, \wbll{}), the reference runtime (\webspinner{} and \studio{}), reusable \webbaselets{}, and supporting tooling. Specifications and public \webbaselets{} use \texttt{Apache-2.0}; runtime and tooling repositories use \texttt{AGPL-3.0-or-later}; this book and project governance documents use \texttt{CC BY-SA 4.0}.
 
 Project repository: \url{https://github.com/spintheweb}.
 
 \section*{Acknowledgments}
 
-The practical insights in this book were refined through collaboration with enterprises, integration partners, and the broader community of developers working to solve real-world portal challenges---a journey that dates back to 1998.
+The design patterns in this book reflect production deployments, legacy migrations, and practitioner feedback accumulated since 1998.
 
 \vspace{1cm}
 \nopagebreak

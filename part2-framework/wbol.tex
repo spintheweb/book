@@ -1,6 +1,6 @@
 % Chapter 5: Webbase Ontology Language (WBOL)
 
-\chapter{Webbase Ontology Language (WBOL)}
+\chapter{Webbase Ontology Language (\wbol{})}
 \label{chap:wbol}
 
 \begin{quote}
@@ -8,236 +8,94 @@
 — Ludwig Wittgenstein
 \end{quote}
 
-\wbol{} is formally defined using a standard \textbf{XML Schema (XSD)}. A webbase is an XML document validated against this schema; the schema's \texttt{key}/\texttt{keyref} constraints enforce referential integrity across the GUIDs that tie the document together (homepages, mainpages, shortcut targets, option targets, and role references), something a plain data-interchange format cannot guarantee on its own.
+\wbol{} (Webbase Ontology Language, version \texttt{1.1}) is an XML vocabulary validated by \texttt{wbol.xsd} (\url{https://spintheweb.org/schemas/wbol.xsd}, \texttt{Apache-2.0}). It declares portal hierarchy, localization, \gls{rbv} authorization, governance metadata, logical connector references, and presentation rules independently of backend internals. XSD \texttt{key}/\texttt{keyref} rules enforce unique \texttt{uuid} values, the root \texttt{mainpage} reference (\texttt{mainpageRef}), and visibility role IDs (\texttt{visibilityRoleRefs}); cross-webbaselet option and shortcut targets are resolved at runtime.
 
-\section{WBOL Ecosystem}
+\section{The WBOL Layering}
 \label{sec:wbol-ecosystem}
 
-While \wbol{} serves as the declarative language for describing portals, it operates within a comprehensive ecosystem of associated technologies and APIs that enhance its capabilities:
+Rather than bundling separate external APIs, \wbol{} 1.1 connects directly to four runtime subsystems implemented in \webspinner{}:
 
-\subsection{Layout API}
+\subsection{Layout Rendering (\wbll{})}
 \label{sec:layout-api}
 
-\wbol{} includes an associated Layout API that provides programmatic control over content presentation and styling. This API works in conjunction with the declarative \texttt{STWLayout} elements to enable:
+Each data-backed content carries a localized \texttt{<layout>} element written in \wbll{}. On load or edit, \texttt{stwWBLL.js} compiles each layout into an asynchronous JavaScript function that renders connector recordsets into semantic HTML (forms, tables, lists, trees, charts, pivots, calendars, maps, graphs, BPMN views, menus, tabs, and accordions).
 
-\begin{itemize}
-\item Dynamic layout adjustments based on content type and user preferences
-\item Responsive design patterns that adapt to different screen sizes and devices
-\item Integration with external CSS frameworks and design systems
-\item Runtime modification of layout properties based on data characteristics
-\end{itemize}
-
-The Layout API ensures that content presentation remains consistent across different contexts while allowing for necessary flexibility in complex enterprise environments.
-
-\subsection{Text Preprocessor}
+\subsection{Placeholder Preprocessing (\wbpl{}) and Text Resources}
 \label{sec:text-preprocessor}
 
-The \wbol{} text preprocessor processes textual content before rendering, supporting:
+\texttt{stwWBPL.js} performs textual placeholder substitution and conditional clause pruning across commands, parameters, and layouts prior to execution. For \texttt{type="text"} contents, \texttt{STWText} serves either embedded HTML or raw HTTP text resources (inferring MIME types from slug extensions or leading \verb|\s('mime="...")| settings, with JSON/CSV/TSV/XML serialization).
 
-\begin{itemize}
-\item Placeholder substitution using the \textbf{Webbase Placeholders Language (\wbpl{})}
-\item Localization and internationalization support
-\item Dynamic text generation based on context and user data
-\item Integration with external content management systems
-\item Markdown and other markup language processing
-\end{itemize}
-
-This preprocessor is particularly crucial for the \texttt{command} attributes in \texttt{STWContent} elements, where it replaces placeholders with actual values from various sources before command execution.
-
-\subsection{Visual Component Library (VCL)}
+\subsection{Native Components and Styles}
 \label{sec:vcl}
 
-The Visual Component Library provides a standardized set of UI components that correspond to the different content categories and subtypes. The VCL ensures:
+Presentation relies on built-in runtime modules under \texttt{stwContents/} and CSS custom properties in \texttt{stwStyles/*.css} (bundled into \texttt{public/styles/stwStyle.css}). No external frontend component framework or separate cross-framework library layer is required.
 
-\begin{itemize}
-\item Consistent visual presentation across different portal implementations
-\item Accessibility compliance through standardized component behavior
-\item Cross-platform compatibility for various front-end frameworks
-\item Extensibility for custom component development
-\end{itemize}
-
-\subsection{Content Management Integration}
+\subsection{Source Management}
 \label{sec:cms-integration}
 
-\wbol{} is designed as a fundamental language for Content Management Systems (CMS), providing:
+Because a \webbase{} is plain XML, definitions are diffed, reviewed, and versioned directly in Git. In-place edits performed through \studio{} are validated structurally and written atomically with SHA-256 hash checks and rollback on failure (\texttt{stwWBOLSave.js}).
 
-\begin{itemize}
-\item Structured content definition that separates presentation from data
-\item Version control capabilities for portal configurations
-\item Workflow management for content approval processes
-\item Integration points for external content repositories
-\end{itemize}
-
-This integration capability makes \wbol{} particularly suitable for enterprise environments where content management workflows are critical to business operations.
-
-\section{Spin the Web Studio}
+\subsection{Authoring Environment (\studio{})}
 \label{sec:studio}
 
-The third and final component of Spin the Web is the \textbf{Spin the Web Studio}. Alongside the \textbf{\wbol{}} and the \textbf{Web Spinner}, it completes the framework. The Spin the Web Studio is a specialized \webbaselet{} engineered for editing \webbase{s}. To use it, you simply add the \webbaselet{} to the \webbase{} you wish to edit, enabling direct, in-place modification.
+\studio{} (\texttt{stwStudio.wbol}) is a project-managed built-in \webbaselet{} automatically loaded by \webspinner{} when \texttt{ALLOW\_DEV=true} (and hidden/read-only when \texttt{DEPLOYED=true}). It is not manually copied into each portal XML file.
 
-\section{The Common Element Structure}
+\section{The \stwele{} Base Class}
 \label{sec:stwelement-base}
 
-Every \wbol{} element---\texttt{webbase}, \texttt{area}/\texttt{webbaselet}, \texttt{page}, and \texttt{content}/\texttt{shortcut}---shares a common shape: a \texttt{guid} identity attribute, a localized \texttt{name}, optional \texttt{visibility} and \texttt{metadata}, and, where applicable, a \texttt{children} element. In the runtime (see \cref{chap:web-spinner}), these XML elements are parsed into the \texttt{STWPortal}, \texttt{STWArea}, \texttt{STWPage}, and \texttt{STWContent} in-memory classes respectively; the class hierarchy is an implementation detail of the \webspinner{}, not a second schema. The full XSD is in Appendix~\ref{app:wbol-xml-schema} (see Appendix: WBOL XML Schema Reference).
+All four structural element types inherit from \stwele{}:
 
-\subsection{Property Description}
+\begin{itemize}
+\item \textbf{\texttt{uuid}}: Unique base62 identifier prefixed by element kind (\texttt{w} portal, \texttt{a} area/\webbaselet{}, \texttt{p} page, \texttt{c} content, generated by \texttt{newId()} as prefix + 22 chars).
+\item \textbf{Localized \texttt{<name>}}: One or more \texttt{<text xml:lang="...">} entries carrying display text and (except on the root \stwportal{}) a localized \texttt{slug} attribute.
+\item \textbf{Localized \texttt{<metadata>}}: Validated JSON object per locale holding optional governance keys (\texttt{purpose}, \texttt{domain}, \texttt{owner}, \texttt{privacy}/\texttt{security}/\texttt{availability} \texttt{0--5} indices, \texttt{policies}, \texttt{tags}, \texttt{requires}) plus runtime-managed \texttt{created}, \texttt{author}, and \texttt{modified} timestamps.
+\item \textbf{\texttt{<visibility>}}: Per-role boolean grants/denies (\texttt{true}, \texttt{false}, or omitted to inherit). \webspinner{} aggregates multiple session roles with positive \texttt{OR} and stops climbing ancestors on any local role match (including explicit \texttt{false}). Runtime visibility uses static booleans only.
+\item \textbf{Optional \texttt{class}, \texttt{verified}, \texttt{origin}, and \texttt{ref}}: CSS classes, localization verification flags, source provenance, and shortcut targets.
+\end{itemize}
 
-\begin{description}
-\item[\textbf{guid}]: A unique identifier for the element, encoded as an attribute (GUID). Each element kind uses a distinct prefix (e.g., \texttt{w...} for webbases, \texttt{a...} for areas, \texttt{p...} for pages, \texttt{c...} for content), which the schema uses to type-check references.
-\item[\textbf{element name}]: The specific kind of the element is given by its XML tag itself---\texttt{webbase}, \texttt{area}, \texttt{webbaselet}, \texttt{page}, \texttt{content}, or \texttt{shortcut}---rather than by a separate discriminator attribute.
-\item[\textbf{name}]: A localizable name for the element: a \texttt{name} element containing one or more \texttt{text} children, each qualified with an \texttt{xml:lang} attribute (e.g., \texttt{en}, \texttt{it}) and, for \texttt{area}, \texttt{webbaselet}, \texttt{page}, and \texttt{content}, a required \texttt{slug} attribute (\texttt{webbase} does not use \texttt{slug}). Example: \lstinline[language=XML]|<name><text xml:lang="en" slug="rd">Research \& Development</text></name>|
-\item[\textbf{slug}]: A localizable, URL-friendly identifier, carried as the \texttt{slug} attribute on each \texttt{name/text} entry (one slug per language) for navigable elements under a \texttt{webbase}. Slugs contain only lowercase letters, numbers, periods, and hyphens.
-\item[\textbf{metadata}]: Localizable metadata describing the element for developers, users, guests, and agentic AI: \texttt{text} children distinguished by \texttt{xml:lang}, each holding a JSON object (e.g., purpose and technical notes). The \webspinner{} maintains its \texttt{created}, \texttt{author}, and \texttt{modified} keys.
-\item[\textbf{visibility}]: Defines the visibility rules for the element based on user roles: a \texttt{visibility} element containing \texttt{role} entries, each pairing a role \texttt{id} with a \texttt{visibility} value (\texttt{true}, \texttt{false}, or a visibility function call). If a rule for a role is not defined, the visibility is determined by checking the parent element's visibility rules. This hierarchical check continues up to the root element. If no rule is found, the element is not visible by default.
-\item[\textbf{children}]: A \texttt{children} element containing an ordered mix of nested \texttt{area}, \texttt{webbaselet}, \texttt{page}, \texttt{content}, and \texttt{shortcut} elements, as constrained by the parent's type.
-\end{description}
-
-\section{WBOL Element Types}
+\section{\wbol{} Element Types}
 \label{sec:wbol-element-types}
 
-This section describes the specialized element types available in \wbol{}.
-
-\subsection{STWPortal}
-
-\texttt{STWPortal} is a singleton element that represents the entire portal. It inherits from \texttt{STWElement} and acts as the root element of the portal structure.
-
-\subsubsection{Property Description}
-
 \begin{description}
-\item[\textbf{langs}]: A list of supported languages for the portal. The first of the list is the default portal language.
-\item[\textbf{connector}]: Defines the connector used by the portal.
-\item[\textbf{mainpage}]: The GUID of the \texttt{STWPage} that serves as the main entry point for the portal.
-\item[\textbf{version}]: A version string for the portal.
+\item[\textbf{\stwportal{} (\texttt{<webbase>})}] Root element declaring \texttt{uuid}, \texttt{langs}, \texttt{mainpage}, optional \texttt{protocol}/\texttt{verified}, global \texttt{<visibility>} (which doubles as the portal role registry), optional \texttt{<connectors>} binding map, and root \texttt{<children>}.
+\item[\textbf{\stwarea{} (\texttt{<area>} / \texttt{<webbaselet>})}] Hierarchical grouping for domains or reusable modules. Standalone \texttt{<webbaselet>} documents require \texttt{version} and \texttt{langs}. Supports \texttt{inheritContents}, \texttt{ref}, and root-level \texttt{src} linking.
+\item[\textbf{\stwpage{} (\texttt{<page>})}] Addressable route aggregating contents. Supports \texttt{template}, \texttt{inheritContents}, and \texttt{ref}.
+\item[\textbf{\stwcontent{} (\texttt{<content>})}] Atomic functional unit inside a page or inherited area. Declares \texttt{type} (mapped internally to \texttt{subtype} by \texttt{stwWBOL.js}), \texttt{section}, \texttt{sequence}, optional \texttt{ref} (for shortcuts), \texttt{<query connector="..." parameters="...">}, singular \texttt{<layout>} with localized \texttt{<text xml:lang="...">} entries, and optional \texttt{<options>}.
 \end{description}
 
-\subsubsection{Connectors and Groups}
+Note that \texttt{ChildrenType} in \texttt{wbol.xsd} permits only \texttt{area}, \texttt{webbaselet}, \texttt{page}, and \texttt{content}. Shortcuts are not a separate sibling tag; they are expressed via \texttt{<content type="shortcut" ref="...">} (or \texttt{ref} on \texttt{<area>}/\texttt{<page>}).
+
+\section{Connectors and Bindings}
 \label{sec:connector-groups}
 
-The \texttt{connectors} element within the webbase root provides a flexible framework for defining how the portal connects to and manages external systems. Beyond simple connection definitions, \wbol{} supports advanced data organization concepts:
+Credentials and connection targets live outside \wbol{} in the JSON file pointed to by \texttt{CONNECTORS} (default \texttt{./.data/connectors.json}). Inside \wbol{}, the \texttt{<connectors>} element stores logical-name bindings (for example, binding an area's \texttt{metadata.requires.connector} PostgreSQL contract to a configured connector ID by area UUID).
 
-\begin{description}
-\item[\textbf{Connector Configuration}]: Each \texttt{connector} element is configured with an \texttt{id}, a \texttt{queryLanguage}, and a \texttt{connection-string}. WBOL does not constrain the backend vendor or data model. The current Webspinner runtime provides adapters for:
-\begin{itemize}
-\item MySQL, PostgreSQL, and Microsoft SQL Server
-\item MongoDB document databases
-\item REST APIs and web services
-\item Shell commands
-\end{itemize}
-Other backends can be integrated through connector adapters that implement their native query language and data operations. The \texttt{stwinsert}, \texttt{stwupdate}, and \texttt{stwdelete} actions share a CRUD contract across the supported database adapters.
+Supported \texttt{v1.0.0} connector adapters:
 
-\item[\textbf{Data Groups}]: Connectors can be organized into logical groups that facilitate:
 \begin{itemize}
-\item Access control and security policies
-\item Performance optimization through connection pooling
-\item Load balancing across redundant connector
-\item Backup and failover configurations
-\item Administrative grouping for different business units
+\item \textbf{SQL databases}: \texttt{mysql} (pooled via \texttt{mysql2}), \texttt{postgres} (pooled via \texttt{pg}), and \texttt{mssql} (pooled via \texttt{mssql}, optional Windows Auth/ODBC on Windows).
+\item \textbf{Document store}: \texttt{mongodb} (Extended JSON queries and CRUD actions).
+\item \textbf{REST / OData API (\texttt{api})}: HTTP JSON requests with JSONata transformation, OAuth2 \texttt{client\_credentials} (secret read from \texttt{clientSecretEnv}), same-origin \texttt{csrfTokenUrl}, optimistic concurrency via \texttt{etagField} (\texttt{If-Match}), and OData v2/v4 continuation pagination (up to 100 pages).
+\item \textbf{Mail (\texttt{imap}, \texttt{smtp})}: Read/list IMAP messages and send plain-text SMTP mail with mandatory TLS.
+\item \textbf{Filesystem (\texttt{fs})}: Root-only, strictly read-only \texttt{file://} connector confined via \texttt{realpath()} with optional extension allowlist and HTTP byte-range streaming via \texttt{STWAPI}.
+\item \textbf{External scripts (\texttt{node})}: Executes JavaScript via stdin. Deployed mode requires an administrator-provisioned \texttt{NODE\_LAUNCHER} with minimal environment and a 30-second timeout; dev mode runs directly with full OS permissions.
+\item \textbf{Built-in in-process}: \texttt{json} (literal inline JSON), \texttt{wbol} (role-filtered in-process WBOL API with JSONata), and \texttt{assistant} (developer-only loopback AI Assistant bridge).
 \end{itemize}
 
-\item[\textbf{Accessibility Integration}]: The connector framework includes provisions for accessibility compliance:
-\begin{itemize}
-\item Metadata enrichment for screen readers and assistive technologies
-\item Alternative data representations for different accessibility needs
-\item Command result formatting that supports accessibility standards
-\item Integration with accessibility frameworks and tools
-\end{itemize}
-\end{description}
-
-This connector model allows \wbol{} to integrate with heterogeneous enterprise data environments while maintaining accessibility and security rules.
-
-\subsection{STWArea}
-
-\texttt{STWArea} represents a logical grouping of pages, analogous to a chapter in a book. It extends the base \texttt{STWElement}.
-
-\subsubsection{Property Description}
-
-\begin{description}
-\item[\textbf{mainpage}]: The GUID of the \texttt{STWPage} that serves as the main entry point for this area.
-\item[\textbf{version}]: A version string for the area.
-\end{description}
-
-\subsection{STWPage}
-
-\texttt{STWPage} represents a single page in the portal. It extends the base \texttt{STWElement} but restricts its \texttt{children} to only \texttt{STWContent} elements.
-
-\subsection{STWContent}
-
-\texttt{STWContent} represents a piece of content on a page, parsed from a \texttt{content} (or \texttt{shortcut}) element. It extends the base structure but is not allowed to have any \texttt{children}. It adds several attributes for data binding and layout control.
-
-\subsubsection{Property Description}
-
-\begin{description}
-\item[\textbf{type}]: The content's \texttt{type} attribute, fixed to one of the schema's content kinds (see Appendix~\ref{app:wbol-xml-schema}).
-\item[\textbf{subtype}]: Specifies the type of content to be rendered, which determines the component used on the front-end. Possible values include \texttt{Text}, \texttt{Form}, \texttt{Table}, \texttt{Tree}, \texttt{Calendar}, and \texttt{Breadcrumbs}.
-\item[\textbf{cssClass}]: An optional CSS class (the \texttt{class} attribute) to apply to the content element for styling.
-\item[\textbf{section}]: The name of the page section where this content should be rendered (e.g., "header", "main", "sidebar").
-\item[\textbf{sequence}]: A number that determines the order of content within a section.
-\item[\textbf{connector}]: The \texttt{connector} attribute on the \texttt{query} element, which identifies a specific connector configured in the webbase root.
-\item[\textbf{command}]: The text of the \texttt{query} element, executed against the specified connector. Before execution, this text is processed by the \textbf{Webbase Placeholders Language (\wbpl{})} processor. This processor replaces placeholders within the command with values sourced from several locations: the \texttt{parameters} element, the URL querystring, session variables, global variables, and HTTP headers. After this substitution, the resulting command is executed by the connector using its native language (e.g., SQL for a relational database, or JSONata if the connector is a JSON-based API). A connector's optional \texttt{language} property (default \texttt{text}) selects the command editor's Ace language mode in Studio; it does not change runtime connector dispatch.
-\item[\textbf{params}]: The \texttt{parameters} element, a string formatted as a standard querystring (e.g., \texttt{key1=value1\&key2=value2}).
-\item[\textbf{layout}]: The \texttt{layouts} element that defines, per language, how the fetched data should be rendered.
-\end{description}
-
-\subsubsection{Content Categories}
+\section{Content Types and Options}
 \label{sec:content-categories}
 
-Contents are the fundamental elements of \wbol{} and represent interactive data units that fall into four distinct categories, each serving a specific purpose in the portal's user interface:
+Actual content modules implemented in \texttt{webspinner/stwContents/} fall into three groups:
 
 \begin{description}
-\item[\textbf{Sensorial Contents}]: These render data in human-readable formats for information consumption and input. They include:
-\begin{itemize}
-\item Free text displays
-\item Forms for data input
-\item Lists and tables for structured data presentation
-\item Plots and charts for data visualization
-\item Maps for geographical data
-\item Timelines for temporal data
-\item Media elements (images, videos, audio)
-\end{itemize}
-
-\item[\textbf{Navigational Contents}]: These render data as interactive links and navigation elements, facilitating movement through the portal structure:
-\begin{itemize}
-\item Menus (primary and secondary navigation)
-\item Table of contents (TOC)
-\item Breadcrumbs for hierarchical navigation
-\item Slicers for data filtering
-\item Image maps with clickable regions
-\item Pagination controls
-\end{itemize}
-
-\item[\textbf{Organizational Contents}]: These wrap and organize other contents in structured manners, providing logical grouping and presentation:
-\begin{itemize}
-\item Tabs for content organization
-\item Calendars for date-based content
-\item Trees for hierarchical data
-\item Graphs for relationship visualization
-\item Accordions for collapsible sections
-\item Carousels for sequential content display
-\end{itemize}
-
-\item[\textbf{Special Contents}]: These provide specialized functionalities:
-\begin{itemize}
-\item Shortcuts are contents that point to other contents. It's a form of content reuse.
-\item Client-side code are execution blocks (JavaScript)
-\item Server-side code are execution blocks (API)
-\end{itemize}
+\item[\textbf{Data and input}] \texttt{table}, \texttt{form}, \texttt{list}, \texttt{tree}, \texttt{pivot}, \texttt{chart}, \texttt{calendar}, \texttt{geomap}, \texttt{graph}, \texttt{imagemap}, \texttt{bpmn} (visual \texttt{bpmn-js} viewer/modeler only, not an execution engine), and \texttt{keypad}.
+\item[\textbf{Navigation and layout}] \texttt{menu}, \texttt{tabs}, \texttt{accordion}, \texttt{breadcrumbs}, \texttt{languages}, and \texttt{shortcut}.
+\item[\textbf{Resources, APIs, and code}] \texttt{text} (HTML or HTTP text resources), \texttt{api} (\texttt{GET}-only single-row \texttt{\{mime, content, encoding?\}} response or \texttt{fs} stream), \texttt{script}/\texttt{clientside}, \texttt{style}, and \texttt{error}.
 \end{description}
 
-All content types explicitly declare or request the data they interact with, and their rendering behavior is determined by their category and specific subtype. The content categorization ensures consistency in user interface patterns and enables the Web Spinner to apply appropriate rendering logic and security policies.
-
-\subsection{STWContentWithOptions}
-
-\texttt{STWContentWithOptions} is similar to \texttt{STWContent}, it contains a list of \texttt{option} elements (GUIDs). This type is useful for scenarios like menus and tabs where the content is sourced from other elements.
-
-\subsubsection{Property Description}
-
-\begin{description}
-\item[\textbf{subtype}]: Specifies the type of content to be rendered. Possible values include \texttt{Menu}, \texttt{Tabs}, and \texttt{Accordion}.
-\end{description}
+Option-bearing controls (\texttt{menu}, \texttt{tabs}, \texttt{accordion}) process nested \texttt{<options>} containing localized \texttt{<text>}, per-option \texttt{<visibility>}, \texttt{parameters}, and target references directly—there is no separate \texttt{STWContentWithOptions} runtime class. (The \texttt{serverside} value exists in the XSD enumeration only and has no runtime module.)
 
 \section{Looking Forward}
 \label{sec:wbol-forward}
 
-A static portal has limited utility in an active enterprise environment. The practical value of an enterprise portal lies in its ability to present real-time, contextualized data. How is the static structure of \wbol{} connected to dynamic data in enterprise systems?
-
-The next chapter introduces the \textbf{Webbase Placeholders Language (\wbpl{})}, a language designed to embed dynamic queries and conditional logic inside \wbol{} definitions, turning static templates into data-driven documents.
+\cref{chap:wbpl} specifies \wbpl{} placeholder syntax, precedence, conditional pruning, and security boundaries.

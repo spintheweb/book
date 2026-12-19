@@ -8,237 +8,143 @@
 — Ralph Johnson
 \end{quote}
 
-Spin the Web is built upon an architectural foundation for developing enterprise portals. This architecture aligns to three book parts: the Foundations, the Framework, and the Portal. Together, they translate business requirements into unified, role-based web interfaces.
+Spin the Web separates declarative portal specification (\wbol{}), runtime execution (\webspinner{}), and in-place authoring (\studio{}). This chapter summarizes the \texttt{v1.0.0} reference architecture and explicitly distinguishes implemented behavior from roadmap items.
 
-\section{The Core Components}
+\section{Core Components}
 \label{sec:core-components}
 
-The architecture consists of three core components:
-
 \begin{description}
-\item[\textbf{Webbase Ontology Language (\wbol{})}]: A declarative language for modeling complex portal structures, data relationships, and business logic
-\item[\textbf{Web Spinner Runtime}]: A runtime that interprets \wbol{} specifications and delivers dynamic, role-based content
-\item[\textbf{Spin the Web Studio}]: A specialized \webbaselet{} for creating, editing, and managing \webbase{} definitions with in-place editing capabilities
+\item[\textbf{Webbase Ontology Language (\wbol{} 1.1)}]: XSD-validated XML vocabulary (\texttt{Apache-2.0}) describing portal hierarchy, localization, \gls{rbv} rules, governance metadata, connector bindings, and presentation.
+\item[\textbf{\webspinner{} Runtime}]: Node.js (\texttt{>=22.18}, \texttt{AGPL-3.0-or-later}) runtime interpreting \wbol{} into a live portal over HTTP and WebSockets.
+\item[\textbf{\studio{}}]: Built-in \webbaselet{} providing browser-based inspection, editing, query building, connector administration, and optional human-reviewed AI edit proposals.
 \end{description}
 
-\section{Foundations: Webbase Ontology Language (\wbol{})}
+\section{Specification: Webbase Ontology Language (\wbol{})}
 \label{sec:blueprint-wbol}
-
-\wbol{} forms the declarative foundation of the entire system. Unlike traditional approaches that mix structure, presentation, and logic, \wbol{} provides a clean separation of concerns through a hierarchical, schema-based approach.
 
 \subsection{Core Principles}
 
 \begin{description}
-\item[\textbf{Declarative Definition}]: Developers describe \textit{what} the portal should do, not \textit{how} it should do it
-\item[\textbf{Data-Driven Structure}]: Portal elements are defined in terms of their data relationships and business semantics
-\item[\textbf{Role-Based Access}]: Security and personalization are built into the language specification
-\item[\textbf{Technology Agnostic}]: \wbol{} abstracts away implementation details, focusing on business requirements
+\item[\textbf{Declarative modeling}]: Defines \emph{what} elements, permissions, and bindings exist rather than imperative request routing.
+\item[\textbf{Schema validation}]: \texttt{wbol.xsd} enforces UUID patterns, slug syntax, role references, and \texttt{key}/\texttt{keyref} integrity.
+\item[\textbf{Built-in authorization}]: Visibility rules attach directly to elements and inherit along the tree.
+\item[\textbf{Backend decoupling}]: Logical connector IDs and area-scoped \texttt{requires.connector} contracts isolate credentials from portal structure.
 \end{description}
 
-\subsection{Key Components}
-
-\wbol{} defines several fundamental element types:
+\subsection{Element Hierarchy}
 
 \begin{description}
-\item[\textbf{STWPortal}]: The root element containing global configuration, connector, and portal-wide settings
-\item[\textbf{STWArea}]: Logical groupings of related functionality, typically corresponding to business domains
-\item[\textbf{STWPage}]: Individual pages within areas, defining layout sections and content organization
-\item[\textbf{STWContent}]: Atomic content elements that encapsulate data queries, business logic, and presentation rules
+\item[\textbf{\stwportal{}}]: Root element carrying supported languages, role registry, global templates, and linked root \webbaselets{}.
+\item[\textbf{\stwarea{}}]: Logical grouping for business domains, nested areas, or reusable \webbaselets{}.
+\item[\textbf{\stwpage{}}]: Route aggregating sectioned contents.
+\item[\textbf{\stwcontent{}}]: Atomic functional unit encapsulating connector reference, command, parameters, localized \wbll{} layout (or text/script/style), metadata, and visibility.
 \end{description}
 
-\subsection{Benefits of the Declarative Approach}
+\subsection{Companion Languages}
 
-\begin{itemize}
-	\item \textbf{Maintainability}: Changes to business requirements can be implemented through configuration rather than code changes
-	\item \textbf{Consistency}: Standard element types ensure consistent behavior across the entire portal
-	\item \textbf{Reusability}: Content elements can be reused across multiple pages and contexts
-	\item \textbf{Testability}: Declarative definitions are easier to validate and test than imperative code
-\end{itemize}
+\begin{description}
+\item[\textbf{\wbll{} (Webbase Layout Language)}]: Compact layout DSL compiled into rendering functions for forms, tables, lists, trees, charts, pivots, calendars, maps, graphs, BPMN views, menus, and tabs.
+\item[\textbf{\wbpl{} (Webbase Placeholder Language)}]: Substitutes request, session, language, identity, and record values into queries, parameters, and layouts.
+\end{description}
 
-\section{Framework: Web Spinner}
+\section{Runtime: Web Spinner}
 \label{sec:engine-spinner}
-
-The Web Spinner runtime serves as the execution layer that executes \wbol{} specifications. It handles data retrieval, security enforcement, and content delivery for dynamic portals.
 
 \subsection{Core Responsibilities}
 
 \begin{description}
-\item[\textbf{Configuration Interpretation}]: Parsing and optimizing \wbol{} documents for runtime execution
-\item[\textbf{Request Routing}]: Mapping incoming URLs to appropriate portal elements based on the \webbase{} structure
-\item[\textbf{Security Enforcement}]: Implementing role-based access control and content filtering
-\item[\textbf{Data Integration}]: Orchestrating queries across multiple connectors and systems
-\item[\textbf{Content Assembly}]: Dynamically composing responses based on user context and permissions
+\item[\textbf{Webbase loading}]: Parses the root \wbol{} file, built-in \texttt{Common}/\texttt{Studio}, and approved HTTPS-linked \webbaselets{} (SSRF-guarded) into an in-memory element tree and UUID index.
+\item[\textbf{HTTP and WebSocket routing}]: Resolves UUIDs and localized slug paths, serves page templates over HTTP, and delivers sectioned contents and targeted updates via WebSocket \texttt{HEAD}/\texttt{PATCH} messages.
+\item[\textbf{Action execution}]: Verifies session-bound HMAC-SHA256 action tokens and dispatches single-step signed actions (\texttt{stwinsert}, \texttt{stwupdate}, \texttt{stwdelete}, \texttt{stwsearch}, \texttt{stwfilter}, \texttt{stwsubmit}, auth actions) over strict HTTP methods.
+\item[\textbf{Connector dispatch}]: Routes reads and actions across pooled SQL (\texttt{mysql}, \texttt{postgres}, \texttt{mssql}), \texttt{mongodb}, REST/\texttt{OData} \texttt{api} (OAuth2 \texttt{client\_credentials}, CSRF, ETag \texttt{If-Match}), \texttt{imap}/\texttt{smtp}, jailed read-only \texttt{fs}, \texttt{node} launchers, and built-in \texttt{json}/\texttt{wbol}/\texttt{assistant} adapters.
+\item[\textbf{Agent blueprint contract}]: Serves zero-live-data \texttt{stw.agent.v1} JSON blueprints to exclusive read-only \texttt{ai\_agent} accounts over HTTP Basic Auth.
 \end{description}
 
-\subsection{Runtime Architecture}
-
-The Web Spinner operates through several key subsystems:
+\subsection{Subsystems}
 
 \begin{description}
-\item[\textbf{Webbase Loader}]: Loads and parses \wbol{} documents into optimized in-memory structures
-\item[\textbf{Authorization Module}]: Evaluates role-based visibility rules in real-time
-\item[\textbf{Command Processor}]: Handles \wbpl{} placeholder resolution and connector command execution
-\item[\textbf{Content Cache}]: Manages caching strategies for improved performance
-\item[\textbf{Session Manager}]: Maintains user state and authentication information
+\item[\textbf{Webbase loader and saver}]: In-memory tree parsing plus hash-checked atomic XML saves with validation and rollback.
+\item[\textbf{Authorization layer}]: Server-side \gls{rbv} evaluation and login brute-force rate limiting with serialized \texttt{users.json} writes.
+\item[\textbf{Connector manager}]: Externalized \texttt{connectors.json} configuration, MySQL/PostgreSQL connection pools with coalesced reconnect, and outbound \texttt{AbortSignal} timeouts.
+\item[\textbf{Session and OIDC manager}]: In-memory sessions with inactivity sweeps, session rotation on privilege changes, and zero-dependency OIDC Authorization Code + PKCE.
+\item[\textbf{Network guards}]: Shared private/loopback SSRF blocking and size/redirect caps for linked \webbaselets{} and \texttt{o(...)} remote embeds.
 \end{description}
 
 \subsection{Role-Based Visibility (Overview)}
 \label{sec:rbv-overview}
 
-Spin the Web enforces authorization using a \emph{role-based visibility} (RBV) model. Rather than returning explicit authorization errors, elements not visible to the requester are treated as non-existent and yield a \texttt{200 OK} with an empty response. This privacy-by-design approach applies uniformly to contents, pages, areas, and the portal.
+\gls{rbv} defaults to invisible: unauthenticated requests carry the \texttt{guest} role, and elements without explicit visibility inherit recursively from ancestors. When an element is not visible to the requesting session, \webspinner{} omits it or returns \textbf{\texttt{204 No Content}} rather than disclosing its existence. Roles follow a three-state model (\texttt{true}, \texttt{false}, \texttt{undefined}/inherit), with exclusive \texttt{guest} and \texttt{ai\_agent} roles isolated from human privileges. Detailed semantics and OR-leakage guidance appear in the runtime security documentation and Part~II.
 
-Key characteristics:
-\begin{itemize}
-	\item \textbf{Declarative rules in \wbol{}}: visibility is defined per element and can be inherited.
-	\item \textbf{Inheritance}: when a role setting is \texttt{undefined}, visibility is inherited recursively from the parent up to the root.
-	\item \textbf{Three-state roles}: \texttt{true} (granted), \texttt{false} (denied), \texttt{undefined} (inherit).
-	\item \textbf{Safe defaults}: unauthenticated users receive the \texttt{guest} role by default; elements are invisible unless made visible via rules or inheritance.
-\end{itemize}
+\subsection{Runtime State and Scaling Characteristics}
 
-For operational details see \secref{sec:security} in the Web Spinner chapter, and for the formal schema see the \wbol{} appendix (Appendix~\ref{app:wbol-xml-schema}).
+The \texttt{v1.0.0} reference runtime operates as a \textbf{single-node, in-memory process} with pooled database connections, async file-backed security updates, and WebSocket-driven content refreshes. Sessions, ephemeral HMAC keys, Studio edit locks, and OAuth token caches live in process memory. Externalized state stores for horizontal multi-node scaling, declarative multi-step action pipelines, bidirectional \texttt{STWAPI} write/webhook endpoints, and async background jobs are planned post-\texttt{v1.0.0} milestones rather than \texttt{v1.0.0} capabilities.
 
-\paragraph{Side note: \texttt{rwx} and RBV}
-The familiar UNIX-style \texttt{rwx} access paradigm can be expressed with RBV: a content that supports reading, writing, or executing (in any combination) can be exposed to specific roles. In practice, "read" aligns with viewing content, while "write" and "execute" align with content operations (e.g., mutations or actions). RBV governs \emph{visibility} of these capabilities per role; the concrete enforcement of operation-level permissions is handled at runtime by the Web Spinner security layer (see \secref{sec:security}).
-
-\subsection{Performance and Scalability}
-
-\begin{itemize}
-	\item \textbf{Asynchronous Processing}: Content elements are fetched independently for optimal loading times
-	\item \textbf{Multi-Level Caching}: Layered caching strategies reduce connector load
-	\item \textbf{Connection Pooling}: Efficient resource management for database and API connections
-	\item \textbf{Horizontal Scaling}: Support for load-balanced, multi-instance deployments
-\end{itemize}
-
-\section{Portal: Spin the Web Studio}
+\section{Authoring: Spin the Web Studio}
 \label{sec:workshop-studio}
 
-The Spin the Web Studio is a specialized \webbaselet{} designed for editing and managing \webbase{} definitions. As a \webbaselet{}, it integrates into any \webbase{} to provide in-place editing capabilities, enabling developers to create and maintain portal structures directly.
+\studio{} is packaged and executed as a built-in \webbaselet{} when \texttt{ALLOW\_DEV=true} and activated in-place via \textbf{Alt+F12}. It keeps editor controls in the top-level shell while previewing the live portal in a same-origin iframe.
 
-The Studio is dynamically added to the portal \webbase{} when users with developer permissions log in, remaining dormant until activated via the \textbf{Alt+F12} keyboard shortcut. Upon activation, it transforms the portal interface into a development environment that includes action bars, side panels, status displays, and a main editing area where the live portal remains visible in a persistent browser tab.
-
-\subsection{Development Capabilities}
+\subsection{Implemented Capabilities}
 
 \begin{description}
-\item[\textbf{Visual Design Interface}]: Graphical tools for designing portal structure and navigation through an interactive \webbase{} hierarchy displayed in the side bar
-\item[\textbf{Code Assistance}]: Syntax-aware editing support for \wbol{} and \wbpl{} with multi-tab file editing capabilities
-\item[\textbf{Connector Integration}]: Tools for connecting to and testing various connectors, accessible through portal primary folder contents
-\item[\textbf{Preview and Testing}]: Real-time preview capabilities with role simulation in the persistent browser tab that displays the live portal
-\item[\textbf{Version Control}]: Integration with standard source control systems through the side bar source control panel
-\item[\textbf{Comprehensive Search}]: Unified search capabilities across both \webbase{} definitions and folder contents
-\item[\textbf{Integrated Debugging}]: Built-in debugging tools for \wbpl{} queries and \webbaselet{} execution
+\item[\textbf{Hierarchy management}]: Tree explorer with drag-and-drop reordering, create/move/delete workflows, and edit-lock notifications over WebSockets.
+\item[\textbf{Element and layout editing}]: Structured editors for names, slugs, visibility, JSON governance metadata, connector queries, and \wbll{} layouts (with syntax-aware Ace/Quill editors).
+\item[\textbf{Connector administration}]: Management UI for configured connectors, credentials (redacted on read), and area-scoped PostgreSQL bindings.
+\item[\textbf{AI Assistant integration}]: Optional loopback assistant tab (Gemini Interactions API v1 or local Ollama) generating validated, human-reviewed edit/create proposals.
 \end{description}
-
-\subsection{Professional Developer Focus}
-
-Unlike low-code/no-code platforms, the Studio is designed specifically for professional developers:
-
-\begin{itemize}
-	\item \textbf{Full Control}: Complete access to all \wbol{} features and capabilities
-	\item \textbf{Extensibility}: Support for custom components and specialized functionality
-	\item \textbf{Integration}: Integration with standard development workflows
-	\item \textbf{Performance Tools}: Profiling and optimization capabilities for enterprise-scale deployments
-\end{itemize}
 
 \section{Architectural Interactions}
 \label{sec:architectural-interactions}
 
-Foundations, Framework, and Portal work together through well-defined interfaces and protocols:
-
-\subsection{Design-Time to Runtime}
+\subsection{Authoring Lifecycle}
 
 \begin{enumerate}
-	\item Developers use the Studio to create and modify \webbase{} definitions
-	\item \wbol{} documents are saved and versioned using standard development practices
-	\item The Web Spinner runtime loads updated \webbase{} definitions and applies changes
-	\item Changes take effect immediately without requiring system restarts
+\item Developers inspect and edit elements in \studio{} (or directly in Git-tracked \wbol{} files).
+\item \webspinner{} validates structure, \wbll{} syntax, and file hashes before atomic save.
+\item Updated definitions refresh in memory; Studio broadcasts tree/lock events to connected developer sockets.
 \end{enumerate}
 
-\subsection{Runtime Operations}
+\subsection{Request Lifecycle}
 
 \begin{enumerate}
-	\item User requests arrive at the Web Spinner runtime
-	\item The runtime consults the in-memory \webbase{} structure to route the request
-	\item Authorization rules defined in \wbol{} are evaluated against user roles
-	\item Appropriate \texttt{STWContent} elements are identified and executed
-	\item Responses are assembled and delivered to the client
+\item An HTTP request resolves a UUID or localized slug path and verifies \gls{rbv}.
+\item Visible pages return the configured HTML shell; \texttt{STWAPI} and resource contents return HTTP responses directly.
+\item The browser opens a WebSocket and sends \texttt{HEAD} for initial sectioned contents and \texttt{PATCH} for targeted updates.
+\item Authorized contents execute connector commands with \wbpl{} expansion and render \wbll{}/text output.
+\item Form submissions execute signed single-step HTTP actions validated against session-bound HMAC tokens and redirect via \texttt{303} with security headers.
 \end{enumerate}
-
-\subsection{Feedback Loops}
-
-\begin{itemize}
-	\item Runtime performance metrics inform Studio optimization recommendations
-	\item User behavior analytics guide design decisions
-	\item Error logs and debugging information flow back to the development environment
-	\item A/B testing capabilities enable data-driven design refinements
-\end{itemize}
 
 \section{Architectural Benefits}
 \label{sec:architectural-benefits}
 
-This architectural model provides several key advantages over traditional portal development methods:
-
-\subsection{Separation of Concerns}
-
 \begin{itemize}
-	\item Business logic is separated from presentation concerns
-	\item Security policies are defined declaratively rather than embedded in code
-	\item Data access patterns are standardized and centrally managed
-	\item UI rendering is handled consistently across all portal components
-\end{itemize}
-
-\subsection{Development Efficiency}
-
-\begin{itemize}
-	\item Faster development cycles through declarative configuration
-	\item Reduced debugging time due to standardized runtime behavior
-	\item Easier maintenance through centralized configuration management
-	\item Lower training requirements for new team members
-\end{itemize}
-
-\subsection{Enterprise Scalability}
-
-\begin{itemize}
-	\item Scalable performance characteristics for large-scale deployments
-	\item Built-in support for high availability and disaster recovery
-	\item Comprehensive monitoring and operational management capabilities
-	\item Integration with enterprise identity and security systems
+\item \textbf{Decoupled architecture}: Backend systems, portal specification, runtime execution, and themes evolve independently.
+\item \textbf{Uniform security boundary}: \gls{rbv} and signed action tokens apply identically across UI, WebSockets, APIs, and \texttt{stw.agent.v1}.
+\item \textbf{Low dependency footprint}: Minimal Node.js runtime dependencies and standards-based XML, HTTP, WebSockets, and SQL/JSON adapters.
+\item \textbf{Agent-ready ontology}: Structured portal metadata supports safe automated inspection without exposing live records.
 \end{itemize}
 
 \section{Implementation Patterns}
 \label{sec:implementation-patterns}
 
-Common implementation patterns emerge when working with this architecture:
-
-\subsection{Incremental Development}
+\subsection{Incremental Rollout}
 
 \begin{enumerate}
-	\item Start with core portal structure and basic navigation
-	\item Add key business areas one at a time
-	\item Implement critical content elements first
-	\item Gradually add advanced features like real-time updates and complex workflows
+\item Define top-level areas, languages, roles, and authentication (local and/or OIDC).
+\item Bind existing databases or APIs via external \texttt{connectors.json}.
+\item Deliver declarative \wbll{} contents and reusable \webbaselets{} incrementally alongside existing systems.
+\item Add governance metadata (\texttt{purpose}, \texttt{domain}, CIA indices, \texttt{policies}) to enable \texttt{stw.agent.v1} discovery.
 \end{enumerate}
 
-\subsection{Modular Design}
+\subsection{Modular Composition}
 
-\begin{itemize}
-	\item Design \texttt{STWContent} elements as reusable components
-	\item Create area-specific templates for consistent user experience
-	\item Develop shared connector configurations for common data patterns
-	\item Build libraries of common UI components and layouts
-\end{itemize}
+Package domain-specific areas as \webbaselets{} declaring logical \texttt{requires.connector} contracts rather than hardcoding environment credentials, and reuse shared auth/header widgets through shortcuts.
 
-\subsection{Testing and Validation}
+\subsection{Verification}
 
-\begin{itemize}
-	\item Use Studio preview capabilities for immediate design feedback
-	\item Implement automated testing for critical business logic
-	\item Perform role-based testing to validate security configurations
-	\item Conduct performance testing under realistic load conditions
-\end{itemize}
+Validate \wbol{} documents against \texttt{wbol.xsd}, test role combinations explicitly against \gls{rbv} inheritance rules, and verify connector error/timeout handling under realistic conditions.
 
 \section{Looking Forward}
 \label{sec:architecture-forward}
 
-With the high-level architecture of the Foundations, Framework, and Portal defined, our focus must now turn to the underlying engineering. How are these components built? What are the technical specifications of the languages and the internal mechanics of the runtime?
-
-The next part of this book is dedicated to a deep dive into the framework's implementation. We will explore the complete specifications of the languages and the architectural details of the Web Spinner runtime.
+Part~II details the formal syntax and runtime mechanics of \wbol{}, \wbpl{}, \wbll{}, \webbaselets{}, \webspinner{}, and \studio{}.

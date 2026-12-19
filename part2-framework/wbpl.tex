@@ -1,145 +1,91 @@
-% Chapter 6: Webbase Placeholders Language (WBPL)
+% Chapter 6: Webbase Placeholder Language (WBPL)
 
-\chapter{Webbase Placeholders Language (WBPL)}
+\chapter{Webbase Placeholder Language (\wbpl{})}
 \label{chap:wbpl}
 
-\begin{quote}
-\textit{"The real problem is not whether machines think but whether men do."} \\
-— B.F. Skinner
-\end{quote}
+\wbpl{} (Webbase Placeholder Language) is \webspinner{}'s textual substitution and conditional-clause preprocessor (\texttt{stwComponents/stwWBPL.js}). It injects request, session, identity, language, and record values into connector commands, URL parameters, and \wbll{} layouts immediately before execution.
 
-The Webbase Placeholders Language (\wbpl{}) is a string processing language designed for serving dynamic data queries. It works by taking a template string and a map of placeholders, then producing a final string by substituting placeholders and conditionally including or excluding parts of the template based on whether the placeholders have values.
-
-\section{Core Functionality}
+\section{Core Syntax and Precedence}
 \label{sec:wbpl-core}
 
-Here is a breakdown of \wbpl{} functionality:
+Placeholders are case-insensitive and prefixed with one to three \texttt{@} characters (\verb|@|, \verb|@@|, \verb|@@@|). Prefix depth selects which evaluation pass consumes the placeholder (for example, \verb|@| for request/action parameters, \verb|@@| for record fields and built-in session keys, and \verb|@@@| for nested passes).
 
-\subsection{Placeholder Syntax}
+\subsection{Placeholder Sources and Precedence}
 
-\wbpl{} identifies placeholders using an \texttt{@} symbol. Placeholders start with either \texttt{@} or \texttt{@@}, e.g., @id, @@lastname, @@URL, where single \texttt{@} reference querystring parameters or cookies in that order, while double \texttt{@@} references recordset fields value, session, application or server variables in that order. Placeholders can be enclosed in single (') or double quotes ("), more on this later.
+\texttt{STWSession.setPlaceholders()} populates request placeholders in order—\textbf{later sources overwrite earlier ones of the same name}:
 
-\subsection{Session Login Placeholders}
+\begin{enumerate}
+\item URL query string parameters.
+\item HTTP cookies (cookies \textbf{overwrite} identically named query parameters).
+\item Built-in session and runtime placeholders.
+\item Action submissions: submitted form fields populate \textbf{both} \verb|@name| and \verb|@@name| inside the action session.
+\end{enumerate}
 
-Every session exposes the following \texttt{@@stw} placeholders. They are restored after each request resets the request-specific placeholder map, so they are always available to \wbpl{} commands and layouts.
-
-\begin{description}
-\item[\texttt{@@stwlogin}] The login name. Its guest value is \texttt{guest}.
-\item[\texttt{@@stwloginname}] The display name. Its guest value is \texttt{Guest}.
-\item[\texttt{@@stwloginid}] The persistent user identifier. Its guest value is \texttt{-3}.
-\item[\texttt{@@stwroles}] Comma-separated list of effective session role identifiers (e.g., \texttt{guest} for a guest session).
-\item[\texttt{@@stwnow}] The current server-local ISO~8601 timestamp (\texttt{YYYY-MM-DDTHH:mm:ss}, without a trailing \texttt{Z}), resolved in real time on lookup and lazily cached once per substitution call.
-\end{description}
-
-The \texttt{@@stw} prefix is reserved for runtime session values. Record fields whose names begin with \texttt{stw}, without regard to case, are not copied into a content rendering context and therefore cannot override these placeholders.
-
-\subsection{Substitution Mechanisms}
-
-\begin{description}
-\item[\textbf{Simple Substitution}]: For unquoted placeholders like \texttt{@name}, the engine directly replaces them with the corresponding value from the placeholders map.
-
-\item[\textbf{Quoted Substitution}]: For quoted placeholders like \texttt{'@name'}, the engine replaces them with the value, automatically ensuring the value is correctly quoted and that any internal quotes are escaped. This is useful for safely embedding string values in languages like SQL.
-
-\item[\textbf{List Expansion}]: A special syntax exists for placeholders followed by an ellipsis (\texttt{...}), such as \texttt{'@ids'...} or unquoted \texttt{@ids...}. A quoted placeholder expands comma-separated items into individually quoted, quote-escaped items (e.g., \texttt{"1,2,3"} into \texttt{'1','2','3'}) for SQL \texttt{IN} clauses, while an unquoted \texttt{@ids...} expands trimmed items without quotes.
-\end{description}
-
-\subsection{Conditional Blocks}
-
-The language supports two types of conditional blocks that control whether a piece of text is included in the final output. Square brackets (\texttt{[...]}) are evaluated before curly braces (\texttt{\{...\}}).
-
-\subsubsection{Curly Braces \{\texttt{...}\}}
-
-Text inside curly braces is included \textbf{only if} at least one placeholder within it is successfully replaced with a non-empty value. If all placeholders inside are empty or non-existent, the entire block (including the braces) is removed. This is useful for including optional text that depends on a value being present.
-
-\subsubsection{Square Brackets [\texttt{...}]}
-
-This block behaves similarly to curly braces, with an added cleanup rule for command syntax. If the block is removed because its placeholders are empty, the engine also removes a single adjacent keyword (such as \texttt{AND} or \texttt{OR}) to handle optional conditional clauses in SQL.
-
-For example, in \verb|SELECT * FROM users WHERE 1=1 AND [user_id = @id]|, the \texttt{AND} keyword and the entire bracketed expression will be removed if \texttt{@id} has no value.
-
-\subsection{Escaping}
+\subsection{Built-in Placeholders}
 
 \begin{itemize}
-\item The language respects escaped at-symbols (\texttt{\textbackslash @}), treating them as literal \texttt{@} characters rather than the start of a placeholder.
-\item It correctly handles and escapes quotes within values during substitution to prevent syntax errors or potential injection vulnerabilities.
+\item \textbf{Identity and authorization}: \verb|@@stwlogin|, \verb|@@stwloginname|, \verb|@@stwloginid|, \verb|@@stwroles|.
+\item \textbf{Localization and runtime}: \verb|@@stwlanguage|, \verb|@@stwdefaultlanguage|, \verb|@@stwversion|, \verb|@@stwnow|.
+\item \textbf{Feature flags and SSO}: \verb|@@stwallow_ai|, \verb|@@stwoidc_enabled|, \verb|@@stwoidc_label|.
+\item \textbf{Request and action context}: \verb|@@query_string|, \verb|@@stwrows| (bulk table rows JSON), \verb|@@stwkeyvalue| (key returned after insert/update).
 \end{itemize}
 
-\section{Security Features}
+\subsection{Conditional Clauses}
+
+Braces \verb|{...}| and square brackets \verb|[...]| containing at least one placeholder form conditional blocks. If every placeholder inside a block resolves to empty, the entire block is removed; brackets additionally strip an adjacent comma or SQL token (\textbf{right side first, then left side}, so \verb|WHERE [name = '@name']| drops \verb|WHERE| cleanly). Blocks containing no placeholders are left untouched.
+
+\begin{quote}
+Because \wbpl{} treats braces and brackets containing placeholders as conditional syntax, bind placeholder values outside JavaScript/JSONata object or array literals (for example, \verb|const lang = "@@stwlanguage";|).
+\end{quote}
+
+\section{Security Boundaries}
 \label{sec:wbpl-security}
 
-In essence, \wbpl{} is a security-conscious templating engine tailored for serving dynamic queries and other text formats where parts of the content are conditional. Key security features include:
+\texttt{stwWBPL.js} performs \textbf{pure textual substitution}. It does \textbf{not} validate input types, sanitize HTML/JavaScript, or convert custom queries into prepared SQL statements.
 
 \begin{itemize}
-\item Automatic quote escaping to prevent for example SQL injection attacks
-\item Input validation and sanitization
-\item Safe handling of user-provided parameters
-\item Proper encoding for different target languages (SQL, JSON, etc.)
+\item \textbf{Quoted placeholders}: When wrapped in single or double quotes (\verb|'@x'| or \verb|"@x"|), \wbpl{} doubles matching quote characters (\verb|'| $\to$ \verb|''|, \verb|"| $\to$ \verb|""|). This protects basic SQL literal boundaries in ANSI mode but is \textbf{not} valid JSON escaping and does not escape backslashes (relevant in default MySQL mode).
+\item \textbf{Unquoted placeholders}: Substituted verbatim. Restrict unquoted placeholders to trusted server-side values or validated identifiers.
+\item \textbf{Single-table SQL CRUD}: \texttt{stwinsert}, \texttt{stwupdate}, and \texttt{stwdelete} generated from a single-table \texttt{SELECT} use native driver parameter binding for column values. Custom SQL queries, stored-procedure calls, \texttt{stwsubmit}, MongoDB Extended JSON, and \texttt{node} scripts execute the \wbpl{}-expanded command string directly and require explicit quoting and input discipline.
 \end{itemize}
 
-\section{Usage Examples}
+\section{Examples}
 \label{sec:wbpl-examples}
 
-\subsection{Basic Placeholder Substitution}
+\begin{verbatim}
+SELECT id, name, status
+FROM orders
+WHERE status = 'open'
+  [AND customer_id = '@customer_id']
+  [AND region = '@region']
+ORDER BY id DESC
+\end{verbatim}
 
-\begin{lstlisting}[language=SQL,caption={Simple WBPL Substitution}]
-SELECT * FROM users WHERE username = '@username'
-\end{lstlisting}
+If \verb|@customer_id| is empty and \verb|@region| is \verb|EU|, \wbpl{} produces:
 
-With placeholder \texttt{username = "john\_doe"}, this becomes:
-\begin{lstlisting}[language=SQL]
-SELECT * FROM users WHERE username = 'john_doe'
-\end{lstlisting}
+\begin{verbatim}
+SELECT id, name, status
+FROM orders
+WHERE status = 'open'
+  AND region = 'EU'
+ORDER BY id DESC
+\end{verbatim}
 
-\subsection{Conditional Command Clauses}
-
-\begin{lstlisting}[language=SQL,caption={WBPL Conditional Blocks}]
-SELECT * FROM products 
-WHERE 1=1 
-AND [category = '@category'] 
-AND [price >= @min_price] 
-AND [price <= @max_price]
-\end{lstlisting}
-
-If only \texttt{category = "electronics"} is provided, this becomes:
-\begin{lstlisting}[language=SQL]
-SELECT * FROM products 
-WHERE 1=1 
-AND category = 'electronics'
-\end{lstlisting}
-
-\subsection{List Expansion for IN Clauses}
-
-\begin{lstlisting}[language=SQL,caption={WBPL List Expansion}]
-SELECT * FROM orders WHERE status IN ('@states'...)
-\end{lstlisting}
-
-With placeholder \texttt{states = "pending,shipped,delivered"}, this becomes:
-\begin{lstlisting}[language=SQL]
-SELECT * FROM orders WHERE status IN ('pending','shipped','delivered')
-\end{lstlisting}
-
-\section{Integration with WBOL}
+\section{Runtime Integration}
 \label{sec:wbpl-integration}
 
-\wbpl{} is primarily used by \texttt{STWContent} elements in \wbol{} documents. The \texttt{command} attribute of an \texttt{STWContent} element contains a template string that is processed by the \wbpl{} engine before being executed against the specified connector.
+\begin{itemize}
+\item \textbf{Connectors}: Commands and query parameters expand via \wbpl{} before dispatch (except \texttt{json}, which parses literal JSON without expansion).
+\item \textbf{Layouts}: \wbll{} evaluates \wbpl{} inside attribute strings, choice queries, action parameters, and embedded links.
+\item \textbf{Actions}: Submitted fields are exposed to action commands and redirect parameters (for example, \verb|p('id;@@stwkeyvalue')|).
+\end{itemize}
 
-At the start of each request, Web Spinner rebuilds request-specific placeholders from the query string, cookies, and HTTP headers, then restores the canonical \texttt{@@stwlogin}, \texttt{@@stwloginname}, and \texttt{@@stwloginid} session values. When content records are rendered, their fields are added to a rendering-local copy of that map. Record values can supply ordinary fields for that rendering, but cannot overwrite the reserved \texttt{@@stw} session namespace and do not persist into later requests.
-
-\section{Performance Considerations}
+\section{Performance Characteristics}
 \label{sec:wbpl-performance}
 
-The \wbpl{} processor is optimized for high-performance scenarios:
-
-\begin{itemize}
-\item Template parsing is cached to avoid repeated compilation
-\item Placeholder resolution is optimized for minimal overhead
-\item Command plans may be cached when placeholder patterns are stable
-\item Security validation is performed efficiently without sacrificing safety
-\end{itemize}
+\texttt{stwWBPL.js} is a stateless regular-expression substitution function. It maintains \textbf{no} template cache, AST cache, or query-plan cache; per-call cost scales linearly with string length and placeholder count. Keep command strings concise and avoid injecting large payloads repeatedly inside per-row table loops.
 
 \section{Looking Forward}
 \label{sec:wbpl-forward}
 
-While \wbol{} provides the structure and \wbpl{} injects dynamic data, a critical question remains: how do we manage the complexity of a large-scale enterprise portal? How do we ensure that different parts of the portal can be developed, maintained, and deployed independently without causing system-wide disruptions?
-
-The next chapter introduces the concepts of \textbf{\webbase{s}} and \textbf{\webbaselet{s}}—the architectural solution for modularity and scalability in the Spin the Web ecosystem. We will see how these concepts allow for a "divide and conquer" approach to portal development.
+\cref{chap:wbll} covers \wbll{} (Webbase Layout Language), which consumes \wbpl{}-expanded arguments to compile asynchronous HTML rendering functions.

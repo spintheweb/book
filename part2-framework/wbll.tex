@@ -1,79 +1,39 @@
 % Chapter 7: Webbase Layout Language (WBLL)
 
-\chapter{Webbase Layout Language (WBLL)}
+\chapter{Webbase Layout Language (\wbll{})}
 \label{chap:wbll}
 
-\begin{quote}
-\textit{"Simplicity is the ultimate sophistication."} \\
-— Leonardo da Vinci
-\end{quote}
+\wbll{} (Webbase Layout Language) is a compact, single-letter DSL (\texttt{stwComponents/stwWBLL.js}) that maps connector recordsets into HTML forms, tables, lists, navigation widgets, and visual components. Every token is documented in Appendix~\ref{app:wbll-tokens}.
 
-% Macroscopic (WBOL) vs microscopic (WBLL)
-In \wbol{}, the portal is specified \textit{macroscopically}: from \emph{Portal} to \emph{Area} to \emph{Page}, and for each Page the set of \emph{Contents}. For every Content, \wbol{} declares its \emph{subtype} (for example: table, calendar, tree, menu, form), the \emph{connector}, and the \emph{command} to run. WBLL operates \textit{microscopically}, describing how the queried data should be rendered within that Content’s shape.
-
-\subsection{Rendering One Record at a Time}
+\section{Record Context and Field Cursor}
 \label{sec:wbll-record-context}
 
-WBLL renders one record per invocation. It does not iterate the primary recordset or decide how rendered fragments are assembled into the surrounding content. Those responsibilities belong to the \wbol{} content subtype and its runtime renderer: for example, a table renderer may invoke WBLL for each row, while a calendar or tree renderer may invoke it for each event or node and place the resulting fragment in the appropriate structure.
+Each \wbll{} layout executes against a recordset (\texttt{fields}, \texttt{rows}, \texttt{affectedRows}). An internal field cursor advances automatically as field-consuming symbols render. Explicit shift tokens \verb|<| and \verb|>| rewind or advance the cursor when non-sequential access is required.
 
-Each invocation receives the current record's field values and placeholders. A WBLL symbol may also use a secondary connector query to obtain choices for a control in that record. This query supplies option data; it does not change WBLL's one-record rendering boundary or make WBLL responsible for iterating the primary content records.
-
-\subsection{Data Context and Field Cursor}
-
-The \wbol{} content definition declares the primary connector and command. The runtime executes that command and passes the resulting recordset to the content subtype, which invokes WBLL for the records it renders. Each invocation receives the current record and the ordered field names; both field names and their sequence are important for rendering.
-
-\subsection{Main-Body and Table Structure}
+\section{Content Structure and Settings}
 \label{sec:wbll-content-structure}
 
-The content subtype determines how WBLL symbols shape the rendered records. In a non-table Content, the main body is a CSS flex container that starts with a single child. The structural symbols operate within that flow:
-\begin{itemize}
-  \item \texttt{\textbackslash t} adds a child to the flex flow.
-  \item \texttt{\textbackslash n} starts a new line by adding a line-forcing child followed by another child, as if \texttt{\textbackslash t} followed it.
-  \item \texttt{\textbackslash r} forces a line break inside a child by adding a full-basis element.
-\end{itemize}
-
-For \texttt{type="table"}, the parent is an HTML table. In the table body, \texttt{\textbackslash t} adds a \texttt{<td>}; \texttt{\textbackslash n} starts a new \texttt{<tr>} and \texttt{<td>}; and \texttt{\textbackslash r} inserts a \texttt{<br>} inside the current cell. The \texttt{l()} symbol has section-specific behavior: in the \texttt{<thead>}, its first argument labels a \texttt{<th>} (with an optional sort field in the second argument); in the \texttt{<tfoot>}, its optional third argument supplies the summary text for a \texttt{<td>}. In the \texttt{<tbody>}, it opens a \texttt{<td>} for chained cell content. Outside table context, \texttt{l()} is a form label (while \texttt{L()} wraps the following input without a \texttt{for} attribute).
-
-The WBLL interpreter maintains a \textbf{field cursor} that tracks the current position within the recordset fields. Many tokens operate on the field at the current cursor position if no explicit field name is provided; tokens that specify a field name use that field without moving the cursor. Some tokens may also vary their behavior based on the content subtype; this is documented with each token where relevant.
-
-\paragraph{Cursor movement rule}
-By convention, the field cursor advances if and only if a token implicitly consumes the active field (i.e., it reads a field value without naming a field explicitly). Tokens that only render constants, or that reference a field by name, do not move the cursor.
+A layout combines three classes of tokens:
 
 \begin{itemize}
-  \item Cursor-advancing (implicit field): a token used without a field name consumes the active field and advances the cursor.\\
-  Example: \texttt{h} renders \texttt{<input type="hidden" name="<active>" value="<value>">} and advances.
-  \item Non-advancing (explicit field): a token that names a field uses that field but leaves the cursor unchanged.\\
-  Example: \texttt{h('type;area')} renders \texttt{<input type="hidden" name="type" value="area">} and does not advance.
-  \item Non-consuming: tokens that render only literals or structural markup do not touch the cursor.\\
-  Example: \texttt{t('Hello World!')} does not advance.
+\item \textbf{Settings (\texttt{\textbackslash s('...')})}: Configure content- and table-level directives such as \texttt{key}, \texttt{caption}, \texttt{rows}, \texttt{nodata}, \texttt{visible}, \texttt{disabled}, \texttt{enabled}, \texttt{mode}, \texttt{field}, \texttt{closable}, \texttt{break}, \texttt{footer}, and \texttt{stwismember}/\texttt{stwisnotmember} role checks. On \texttt{STWText} resources, leading \verb|\s('mime="..." disposition="..." filename="..."')| directives control HTTP response headers.
+\item \textbf{Layout and controls}: Labels (\verb|l|/\verb|L|), formatted fields (\verb|f|), inputs (\verb|e|), multiline editors (\verb|m|), hidden fields (\verb|h|), choices (\verb|d|/\verb|D|/\verb|s|/\verb|S|/\verb|c|/\verb|C|/\verb|r|/\verb|n|/\verb|i|), action buttons (\verb|b|), links (\verb|a|), embeds (\verb|o|/\verb|O|), text (\verb|t|), scripts (\verb|j|), and formatting tokens (\verb|\n|, \verb|\t|, \verb|\A|, \verb|\a|).
+\item \textbf{Disabled / read-only downgrade}: When \texttt{disabled} applies (or \texttt{enabled} evaluates false), form and graph controls render semantic \texttt{<output aria-live="off">} elements rather than disabled \texttt{<input>} fields and omit submit buttons.
 \end{itemize}
 
-Implementations typically mark a token as having consumed the active field only if it bound to it implicitly; explicit bindings and literal-only tokens leave the cursor position intact.
-
-\subsection{Choice Data and Presentation}
+\section{Choice Data and External Embeds}
 \label{sec:wbll-choice-data}
 
-Choice symbols use a common option-data model but render it differently according to the symbol. After WBPL expands placeholders in the symbol's arguments, the expanded arguments are interpreted either as inline options or as a connector name and query (\texttt{connector;query}). WBPL performs substitution; it does not execute the query. The connector layer executes a choice query in the current record's context.
+Choice symbols (\verb|d|, \verb|D|, \verb|s|, \verb|S|, \verb|c|, \verb|C|, \verb|r|) can bind static option pairs or execute secondary read queries against any configured connector. Embed symbols (\verb|o(...)|, \verb|O(...)|) reference local portal contents (resolved by UUID or slug path and validated against \gls{rbv}) or remote HTTP(S) URLs.
 
-Inline options specify an arity of 1, 2, or 3. With arity 1, each option supplies its own value and label; with arity 2, each option supplies a value and label; with arity 3, each option also specifies a group. For a connector query, up to three result columns map to value, label, and group; the number of columns determines the arity. A symbol may support only a subset of these arities.
+Remote \verb|o(...)| fetches pass through \texttt{stwNetGuard.js}: only \texttt{http:}/\texttt{https:} schemes without embedded credentials are permitted; private, loopback, link-local, and non-standard numeric IP hosts are blocked; manual redirects are re-validated (max 5 hops); requests time out after \texttt{10\,s}; and responses are capped at \texttt{1\,MiB}.
 
-The symbol determines how the options are presented. Select controls render groups as \texttt{<optgroup>} elements. Checkbox and radio controls (\texttt{c} and \texttt{r}) render each group in a \texttt{<fieldset>}. Other choice symbols use the same option data for their own presentation, such as plain-text mappings or datalist options.
+Script tokens (\verb|j('...')|) emit client JavaScript executed when content is inserted into the DOM, after \wbpl{} expansion.
 
-This chapter establishes the presentation-layer contracts. In the next chapters we detail modular composition (\cref{chap:webbaselets}) and the runtime (\cref{chap:web-spinner}).
+\section{Compilation Lifecycle}
 
-\subsection{Language Internals}
+\texttt{STWLayout} lexes and compiles a \wbll{} string into an \textbf{asynchronous JavaScript rendering function once} when the element is loaded or updated—not on every request. Only recognized \wbll{} tokens are emitted, with literal arguments serialized via \texttt{JSON.stringify}. At render time, \webspinner{} invokes the cached async function against the current session, placeholders, and record context (for example, once per table section or data row).
 
-At its core, WBLL is a compact, token-based templating language. Unlike tag-based languages like HTML, WBLL uses a sequence of single-character mnemonics and special commands to define the structure and appearance of content. This design prioritizes conciseness and efficient processing.
+\section{Looking Forward}
 
-For a given WBLL invocation, the rendering process involves two main stages:
-
-\begin{enumerate}
-    \item \textbf{Lexing (Tokenization):} The WBLL source string is first parsed by a lexer, which uses a comprehensive regular expression to break the text into a series of tokens. Each token represents a specific layout element, such as a link (\texttt{a}), a button (\texttt{b}), a form input (\texttt{e}), or a simple text block (\texttt{t}). The lexer also captures arguments, attributes, and parameters associated with each token. Any unrecognized characters result in a syntax error.
-    
-    \item \textbf{Compilation and Rendering:} The resulting array of tokens is then compiled into a dynamic JavaScript render function. This function is specifically generated to produce HTML from the token sequence. When executed, it walks the tokens, uses the current record's values and session placeholders, and constructs the HTML fragment for that invocation. The enclosing content renderer—not this function—decides which records to render and how to embed each fragment. This just-in-time compilation allows for highly efficient rendering, as the logic is tailored precisely to the given layout.
-\end{enumerate}
-
-
-\subsection{Token Reference}
-
-For the complete, uniform catalog of tokens (syntax, description, and examples), see Appendix \ref{app:wbll-tokens}.
+\cref{chap:webbaselets} explains how \wbol{}, \wbpl{}, and \wbll{} artifacts are packaged into reusable \webbaselets{} and linked into host portals.

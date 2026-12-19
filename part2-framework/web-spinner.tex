@@ -1,426 +1,167 @@
-% Chapter 9: The Web Spinner
+% Chapter 9: Web Spinner Runtime
 
-\chapter{The Web Spinner}
+\chapter{The \webspinner{} Runtime}
 \label{chap:web-spinner}
 
-\begin{quote}
-	\textit{"The web of our life is of a mingled yarn, good and ill together."} \\
-— William Shakespeare
-\end{quote}
+\webspinner{} (\texttt{AGPL-3.0-or-later}, Node.js \texttt{>=22.18}) is the reference runtime that loads a \wbol{} 1.1 \webbase{} into memory, enforces \gls{rbv}, dispatches connector queries and signed actions, and serves portals over HTTP and WebSockets.
 
-\wbol{} is processed by a server-side engine called the \textbf{Web Spinner}. In a direct analogy to how a client-side web browser renders HTML into a user-facing webpage, the Web Spinner interprets \wbol{} descriptions to generate and manage the portal on the server. It is the runtime engine of the project, complemented by the \textbf{Spin the Web Studio}, which serves as the design-time tool for creating and modifying the \webbase{} itself. This architecture allows for dynamic, data-driven portal generation based on the \wbol{} specification.
-
-When the Web Spinner starts, it loads the \webbase{} (an XML document validated against the \wbol{} XSD) into memory. This \webbase{} is transformed into an optimized, in-memory object, allowing for fast access and manipulation of the portal's structure.
-
-\section{Primary Roles and Responsibilities}
+\section{Core Responsibilities}
 \label{sec:primary-roles}
 
-The Web Spinner's primary roles are routing and content delivery:
+\begin{itemize}
+\item \textbf{Model loading}: Parses the root \wbol{}, built-in \texttt{Common}/\texttt{Studio}, and root-linked \webbaselets{} into an in-memory tree indexed by UUID.
+\item \textbf{HTTP delivery}: Serves page HTML templates, static files under \texttt{./public}, \texttt{STWText} resources, \texttt{GET}-only \texttt{STWAPI} endpoints, and \texttt{stw.agent.v1} JSON blueprints.
+\item \textbf{WebSocket rendering}: Accepts \texttt{HEAD} (initial page load) and \texttt{PATCH} (targeted refresh/dialog) messages to deliver visible sectioned contents asynchronously.
+\item \textbf{Action execution}: Validates HMAC-SHA256 signed action tokens and executes single-step backend mutations over strict HTTP methods.
+\item \textbf{Authorization}: Evaluates \gls{rbv} server-side prior to routing, rendering, connector execution, or API exposure.
+\end{itemize}
 
-\begin{enumerate}
-	\item \textbf{URL-Based Routing:} It maps the incoming URL directly to a \webbase{} object. For example, a URL like \texttt{https://portal.acme.com/areaslug/areaslug/pageslug} is interpreted as a path to a specific \texttt{STWPage} element within the \webbase{} hierarchy.
-
-	\item \textbf{Page Composition:} When a user requests a page, the Web Spinner acts as the initial router. It identifies the requested page and its associated \texttt{STWContent} elements. Crucially, it checks the \texttt{visibility} rules for the page and each content element against the user's roles. Elements that are not visible to the user are filtered out and never sent to the client. The spinner then returns the list of slugs for the visible contents.
-
-	\item \textbf{Asynchronous Content Fetching:} The client receives the list of content slugs and proceeds to request each one asynchronously and individually. For instance, it would request \texttt{https://portal.acme.com/areaslug/areaslug/pageslug/contentslug}. This approach allows the main page structure to load quickly while content is fetched in parallel, improving perceived performance.
-
-	\item \textbf{Dynamic Content:} A content element is not limited to rendering data but also managing data like an API.
-\end{enumerate}
-
-This architecture ensures that the server handles the core logic of structure, routing, and security, while the client is responsible for the final rendering, leading to a flexible and performant portal.
-
-\section{System Startup and Initialization}
+\section{System Startup}
 \label{sec:system-startup}
 
-When the Web Spinner starts up, it performs several critical initialization steps:
+On startup (\texttt{stwSpinner.js}), \webspinner{}:
+\begin{enumerate}
+\item Loads environment configuration (\texttt{.env} / process environment; \texttt{DEPLOYED} defaults to \texttt{true}, \texttt{ALLOW\_DEV}, \texttt{ALLOW\_ROOT}, and \texttt{ALLOW\_AI} default to \texttt{false}).
+\item Parses the configured \wbol{} file structurally via \texttt{@xmldom/xmldom} (full XSD validation is an authoring/CI check rather than a startup blocker).
+\item Attaches \texttt{stwCommon.wbol}, conditionally attaches \texttt{stwStudio.wbol} (\texttt{ALLOW\_DEV=true}), and fetches approved root-linked \webbaselets{}.
+\item Populates \texttt{STWIndex} (UUID lookup map) and compiles \wbll{} layouts into cached async JS functions.
+\item Loads external connectors from \texttt{CONNECTORS} (default \texttt{./.data/connectors.json}) and initializes SQL/MongoDB pools.
+\item Starts the HTTP(S) listener, WebSocket server, and session inactivity sweep (\texttt{SESSION\_TIMEOUT}, default \texttt{1\,h}).
+\end{enumerate}
 
-\subsection{Webbase Loading}
-
-The engine loads the complete \wbol{} document (\webbase{}) from disk, stored as XML and validated against the \wbol{} XSD. This document contains the entire portal structure, including all areas, pages, content definitions, and configuration data.
-
-\subsection{In-Memory Optimization}
-
-The loaded \webbase{} is parsed and transformed into an optimized in-memory object graph. This transformation includes:
-
-\begin{itemize}
-	\item Resolving all GUID references between elements
-	\item Building navigation hierarchies for fast traversal
-	\item Pre-compiling visibility rules for rapid role-based filtering
-	\item Indexing elements by slug for efficient URL routing
-\end{itemize}
-
-\subsection{Connector Configuration}
-
-All connectors defined in the \texttt{STWPortal} element are initialized and connection pools are established. This includes databases, \rest{} APIs, file systems, and any other external data providers.
-
-\subsection{Route Table Generation}
-
-A comprehensive routing table is built from the \webbase{} structure, mapping URL patterns to specific \texttt{STWPage} and \texttt{STWContent} elements.
-
-\section{Security}
+\section{Security and Role-Based Visibility}
 \label{sec:security}
 
-Security in Spin the Web encompasses both \textbf{authentication} and \textbf{authorization}.
+\subsection{Built-in Roles and Security Flags}
 
+Mandatory roles are \texttt{root}, \texttt{administrator}, \texttt{developer}, \texttt{leaddeveloper}, \texttt{seo}, \texttt{user}, \texttt{guest}, and \texttt{ai\_agent}:
 \begin{itemize}
-	\item \textbf{Authentication} verifies that an entity is who it claims to be.
-	\item \textbf{Authorization} determines whether an authenticated entity can access a given service.
+\item \texttt{root} implies \texttt{leaddeveloper}, \texttt{administrator}, and \texttt{user}.
+\item \texttt{leaddeveloper} implies \texttt{developer}, \texttt{seo}, and \texttt{user}.
+\item \texttt{administrator}, \texttt{developer}, and \texttt{seo} each imply \texttt{user}.
+\item \texttt{guest} and \texttt{ai\_agent} are \textbf{exclusive}: neither can be combined with other roles, and \texttt{ai\_agent} never implies \texttt{user}.
 \end{itemize}
 
-\subsection{Authentication}
+When \texttt{ALLOW\_ROOT=false}, \texttt{root} is stripped from authenticated sessions. When \texttt{ALLOW\_DEV=false}, \texttt{developer}, \texttt{leaddeveloper}, and \texttt{seo} are stripped and Studio does not load.
 
-Spin the Web supports native authentication via:
+\subsection{Authorization: The Visibility Model}
 
+Access control uses default-invisible \textbf{\gls{rbv}}:
 \begin{itemize}
-	\item \textbf{User/password pairs}
-	\item \textbf{Service-based credentials} (e.g., API tokens or external identity providers)
+\item \textbf{Visible content}: Rendered and delivered to the session.
+\item \textbf{Invisible content}: Omitted from responses—returning \textbf{\texttt{204 No Content}} over HTTP (or \texttt{DELETE} over WebSocket). \texttt{STWAPI} returns \texttt{403 Forbidden}; invisible areas/pages redirect via \texttt{302} to \texttt{/} (or WebSocket \texttt{REDIRECT}).
 \end{itemize}
-
-Authenticated entities are assigned one or more roles.
-
-\paragraph{Initial Role Assignment}
-When a portal is accessed, the requester is automatically treated as a \textbf{guest user}.
-
-\begin{itemize}
-	\item The guest user is assigned the \texttt{guest} role by default.
-	\item This role governs visibility for unauthenticated users.
-	\item Content not explicitly visible to \texttt{guest} will return a \texttt{200 OK} with an empty response.
-\end{itemize}
-
-This ensures safe default behavior and prevents metadata leakage.
-
-\subsection{Role Assignment and Runtime Gates}
-
-An authenticated user's effective roles include the roles directly assigned to the account and their implied roles:
-\begin{itemize}
-	\item \texttt{root}, \texttt{administrator}, \texttt{developer}, and \texttt{seo} each imply \texttt{user}.
-	\item \texttt{leaddeveloper} implies \texttt{developer} and \texttt{seo}, and therefore also implies \texttt{user}.
-	\item \texttt{guest} and \texttt{ai\_agent} are exclusive roles: neither implies \texttt{user} nor can be combined with any other role. \texttt{guest} represents an unauthenticated human session; \texttt{ai\_agent} represents a read-only machine learning-channel session governed by \texttt{leaddeveloper} or \texttt{root}.
-	\item A missing \texttt{visibility} value for a role is equivalent to \texttt{false}; portal visibility remains granted to \texttt{root}.
-\end{itemize}
-
-Runtime configuration can temporarily reduce these effective roles without modifying the account's stored assignments:
-\begin{itemize}
-	\item \texttt{ALLOW\_DEV=false}, the default, removes \texttt{developer}, \texttt{leaddeveloper}, and \texttt{seo} from authenticated sessions.
-	\item \texttt{ALLOW\_ROOT=false}, the default, removes \texttt{root} from authenticated sessions.
-\end{itemize}
-
-After authentication, \wbpl{} can access the canonical \texttt{@@stwlogin}, \texttt{@@stwloginname}, and \texttt{@@stwloginid} placeholders described in \secref{sec:wbpl-core}. A guest, failed-authentication, or logged-off session restores their guest values rather than leaving them undefined.
-
-\subsection{Authorization: The Visibility Paradigm}
-
-Authorization in Spin the Web is based on \textbf{visibility}. Content is either:
-
-\begin{itemize}
-	\item \textbf{Visible} $\to$ served to the requester
-	\item \textbf{Invisible} $\to$ treated as non-existent, returning a \texttt{200 OK} with an empty response
-\end{itemize}
-
-This paradigm simplifies access control and enforces privacy by design.
 
 \begin{figure}[H]
 \centering
 \resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[node distance=1.6cm,>=stealth,rounded corners,align=center]
-	% Nodes
 	\node[draw, fill=gray!10, minimum width=2.8cm] (roles) {Session Roles\\\small guest, user, ...};
 	\node[draw, fill=gray!10, right=2.8cm of roles, minimum width=3.6cm] (element) {Requested Element\\\small Page / Content};
-	\node[draw, fill=blue!10, below=1.8cm of element, minimum width=5.2cm] (inherit) {RBV Inheritance\\\small true / false / undefined\\inherit up to root};
+	\node[draw, fill=blue!10, below=1.8cm of element, minimum width=5.4cm] (inherit) {RBV Inheritance\\\small local match cuts off ancestors\\OR across session roles};
 	\node[draw, fill=green!10, right=3.2cm of element, minimum width=3.8cm] (filter) {Visibility Filter\\\small visible? yes/no};
-	\node[draw, fill=green!20, right=2.6cm of filter, minimum width=3.4cm] (serve) {Serve Content};
-	\node[draw, fill=red!10, below=1.8cm of filter, minimum width=3.8cm] (omit) {Omit from Response\\\small 200 OK, empty body};
+	\node[draw, fill=green!20, right=2.6cm of filter, minimum width=3.4cm] (serve) {Serve Element};
+	\node[draw, fill=red!10, below=1.8cm of filter, minimum width=3.8cm] (omit) {Deny Without Leak\\\small 204 No Content / WS DELETE};
 
-	% Edges
 	\draw[->] (roles) -- node[above] {evaluate} (element);
 	\draw[->] (element) -- (inherit);
 	\draw[->] (inherit) -- (filter);
 	\draw[->] (filter) -- node[above] {yes} (serve);
 	\draw[->] (filter) -- node[right] {no} (omit);
 
-	% Legend
-	\node[anchor=west] at ($(roles.south west)+(0,-1.0)$) {\small Role states: true (grant), false (deny), undefined (inherit)};
+	\node[anchor=west] at ($(roles.south west)+(0,-1.0)$) {\small Role states: true (grant), false (deny), omitted (inherit)};
 \end{tikzpicture}}%
-\caption{Role-Based Visibility flow: roles are evaluated against element RBV with inheritance; invisible elements are omitted without error.}
+\caption{Role-Based Visibility flow: local matches stop ancestor climbing; denied elements yield \texttt{204 No Content} or omission.}
 \label{fig:rbv-flow}
 \end{figure}
 
-\paragraph{Role States}
-Each role can be in one of three states:
-
-\begin{description}
-	\item[\texttt{true}] explicitly granted
-	\item[\texttt{false}] explicitly denied
-	\item[\texttt{undefined}] inherited from parent elements
-\end{description}
-
-Inheritance follows a recursive model from the content up to the portal root.
-
-\paragraph{Role Assignment}
-Roles can be assigned to:
-\begin{itemize}
-	\item Individual contents
-	\item Pages
-	\item Areas
-	\item Entire portal
-\end{itemize}
-If no role is explicitly assigned, it inherits from its parent.
-
-\paragraph{Default Role: Guest}
-The \texttt{guest} role is automatically assigned to the portal home page and its contents. All other elements are invisible to users with the guest role unless explicitly made visible.
-
-\subsection{Predefined Roles}
-
-Spin the Web defines the following non-deletable roles:
-
-\begin{itemize}
-	\item \texttt{root} \hfill\emph{superuser; see override below}
-	\item \texttt{administrator}
-	\item \texttt{guest}
-	\item \texttt{user}
-	\item \texttt{developer}
-	\item \texttt{leaddeveloper}
-	\item \texttt{seo}
-	\item \texttt{ai\_agent} \hfill\emph{exclusive read-only structured JSON learning channel for peer AI assistants}
-\end{itemize}
-
-You may define additional roles as needed. A good starting point is your organizational chart.
-
-\paragraph{Superuser override (\texttt{root})}
-The \texttt{root} role represents a trusted superuser. When a session includes \texttt{root}, the “no assignment found up to the portal level” condition does \emph{not} cause a deny; instead, evaluation proceeds to the element’s \texttt{visible} flag. This does not change the semantics of \texttt{visible=false} (which still hides the element).
-
-\subsection{RBV Decision Procedure}
+\section{RBV Decision Rules and Role Design}
 \label{sec:rbv-decision}
 
-With reference to Figure~\ref{fig:rbv-flow}, the Web Spinner applies Role-Based Visibility (RBV) using the following precise rules. Let \emph{roles} be the set of roles in the current session; visibility flags are tri-state \{\texttt{true}, \texttt{false}, unset\}, where unset is treated as \texttt{true}.
-
-\paragraph{Page decision}
+\texttt{STWElement.isVisible(session)} returns a bitmask (bit~0 = visible, bit~1 = inherited):
 \begin{enumerate}
-	\item If the requested page is the Home page, \textbf{ALLOW} by default.
-	\item Else, if no authorization for any of the session roles is found on the page or any ancestor (page \textrightarrow{} area \textrightarrow{} portal), \textbf{DENY} — \emph{unless} the session has the \texttt{root} role, in which case continue to step 3.
-	\item Else, if \texttt{page.visible} is \texttt{false}, \textbf{DENY} and \emph{navigate to the Home page}.
-	\item Otherwise, \textbf{ALLOW}.
+\item The portal's configured \texttt{mainpage} UUID is always visible so guests can land on the home page; contents placed inside \texttt{mainpage} still evaluate \gls{rbv} independently.
+\item \texttt{STWPortal} grants \texttt{root=true} at the portal root (not as a bypass skipping child rules).
+\item Walking from the target element up to the root, if \textbf{any} of the session's roles has an explicit entry (\texttt{true} or \texttt{false}) on the current node, evaluation stops immediately (\textbf{inheritance cutoff on local match}) and returns the logical \texttt{OR} of those matched local entries.
+\item If no session role matches on the node, evaluation climbs to the parent. Reaching the root with no match returns invisible.
 \end{enumerate}
 
-\paragraph{Content decision (for each content on an allowed page)}
-\begin{enumerate}
-	\item If the content or its ancestors (page \textrightarrow{} area \textrightarrow{} portal) define authorizations for the session roles:
-		\begin{enumerate}
-			\item If none of those authorizations evaluate to \texttt{true}, \textbf{DENY}.
-			\item Else, if \texttt{content.visible} is \texttt{false}, \textbf{DENY}.
-			\item Otherwise, \textbf{ALLOW}.
-		\end{enumerate}
-	\item If no role assignment for any session role is found all the way up to the portal level, treat as an \emph{explicit deny} — \emph{unless} the session has the \texttt{root} role, in which case evaluate \texttt{content.visible}: if \texttt{false} then \textbf{DENY}, otherwise \textbf{ALLOW}.
-\end{enumerate}
+Content-level \wbll{} \verb|\s('visible="false"')| suppresses output without overriding \gls{rbv}; there is no separate \texttt{page.visible} or \texttt{content.visible} runtime flag.
 
-\paragraph{Defaults and inheritance}
+\textbf{Role design warning:} Do \textbf{not} map an organizational chart 1:1 into \gls{rbv} roles. Because multiple roles combine with positive \texttt{OR}, generic roles such as \texttt{manager} leak across unrelated departments. Use a three-tier taxonomy instead:
 \begin{itemize}
-		\item Pages are \emph{default-deny} (unless Home), requiring an explicit or inherited allow for at least one session role, and \texttt{visible} must not be \texttt{false}. If no role assignment is found all the way to the portal level, treat the outcome as an \emph{explicit deny}; sessions with the \texttt{root} role bypass this specific condition and proceed to the \texttt{visible} check.
-		\item Contents without any role assignment up to the portal level are \emph{explicitly denied}. Sessions with the \texttt{root} role bypass only this condition and proceed to the \texttt{visible} check.
-		\item RBV inherits up the hierarchy; evaluation short-circuits at the nearest level that defines role entries. If none are found by the time the portal is reached, the result is an explicit deny (subject to the \texttt{root} override above).
+\item \textbf{Platform}: \texttt{root}, \texttt{administrator}, \texttt{leaddeveloper}, \texttt{developer}, \texttt{seo}, \texttt{ai\_agent}.
+\item \textbf{Stakeholder}: \texttt{guest}, \texttt{user}, \texttt{customer}, \texttt{supplier}, \texttt{partner}.
+\item \textbf{Domain}: Scoped capability roles such as \texttt{sales\_viewer}, \texttt{sales\_operator}, or \texttt{quality\_manager}.
 \end{itemize}
 
-\section{User Session Management}
+\section{Authentication and Session Management}
 \label{sec:session-management}
 
-The Web Spinner maintains stateful user sessions to manage authentication, authorization, and personalization:
+\subsection{Supported Authentication Mechanisms}
 
-\subsection{Session Establishment}
+\begin{itemize}
+\item \textbf{Local accounts (\texttt{users.json})}: PBKDF2-SHA-256 verifiers (\texttt{100{,}000} iterations, random 128-bit salt), serialized write mutex (\texttt{withUsersLock}), async file reads, and bounded in-memory brute-force rate limiting (\texttt{AUTH\_MAX\_FAILURES=10}, \texttt{15\,m} window/lockout; \texttt{guest} exempt).
+\item \textbf{Enterprise SSO (OIDC + PKCE \texttt{S256})}: Zero-dependency Authorization Code client (\texttt{stwOidc.js}) verifying \texttt{state}, \texttt{nonce}, and JWKS signatures (supporting external brokers for CIE/SPID). Maps verified \texttt{externalId} claims to local \texttt{users.json} records so \gls{rbv} authority stays local (\texttt{root} and \texttt{ai\_agent} are never accepted via SSO). Set \texttt{AUTH\_LOCAL=false} to disable local logins except gated \texttt{root}.
+\item \textbf{Agent Basic Auth (\texttt{ai\_agent})}: Stateless HTTP Basic Auth serving zero-live-data \texttt{stw.agent.v1} JSON blueprints of \gls{rbv}-visible structure, \wbll{} scaffolding, inferred schemas, and rolled-up governance metadata.
+\end{itemize}
 
-When a user first accesses the portal, a new session is created with a unique identifier; a guest user is set as the session user (assigned the \texttt{guest} role). Sessions are maintained using cookies, JWT tokens, or other mechanisms.
-
-\subsection{Authentication Integration}
-
-The system integrates with various authentication providers (LDAP, OAuth, SAML, etc.) to verify user credentials and establish their identity.
-
-\subsection{Role Assignment}
-
-Once authenticated, the user's roles are determined through integration with identity providers or internal role mappings. These roles are cached in the session for performance.
+LDAP, SAML, API-key tables, and JWT-based sessions are not built into \texttt{v1.0.0}.
 
 \subsection{Session State}
 
-The session maintains:
-\begin{itemize}
-	\item User identity and roles
-	\item Current language preference
-	\item Navigation history
-	\item Cached command results (when appropriate)
-	\item Active connector connections
-\end{itemize}
+Sessions reside in an in-memory \texttt{Map} keyed by an \texttt{HttpOnly}, \texttt{SameSite=Lax} \texttt{sessionId} cookie bound to the client IP address. Sessions store identity, roles, language, placeholders, and active WebSocket references—not navigation history or query caches. Inactive sessions expire via \texttt{SESSION\_TIMEOUT} sweeps (every 30\,s), closed WebSocket sessions expire after a 30\,s grace period, and login/logoff/password-change/OIDC events rotate the session ID.
 
-\section{Request Routing and Processing}
+\section{Request Routing and Static Fallback}
 \label{sec:request-routing}
 
-The Web Spinner handles incoming HTTP requests through a hierarchical routing mechanism:
-
-\subsection{URL Parsing}
-
-Incoming URLs are parsed to extract the area/page/content hierarchy. For example:
-\begin{itemize}
-	\item \texttt{https://portal.acme.com/sales/dashboard} → Area: "sales", Page: "dashboard"
-	\item \texttt{https://portal.acme.com/sales/dashboard/orders-table} → Area: "sales", Page: "dashboard", Content: "orders-table"
-\end{itemize}
-
-\subsection{Element Resolution}
-
-Using the pre-built routing table, URLs are resolved to specific \wbol{} elements. Runtime outcomes:
-\begin{itemize}
-	\item \textbf{Pages}: If the URL resolves to a page that is not visible to the current session (per Figure~\ref{fig:rbv-flow} and \secref{sec:rbv-decision}), the user is taken to the \textbf{Home page}. If the path itself is invalid, the nearest portal or area main page is served.
-	\item \textbf{Contents}: If a content is not visible, it is omitted entirely and the request returns \texttt{200 OK} with an empty body. If the path is invalid, no result is returned.
-\end{itemize}
-
-\subsection{Protocol Handling}
-
-The Web Spinner supports both HTTP and WebSocket protocols:
-\begin{description}
-	\item[\textbf{HTTP}]: Used for standard page and content requests, following RESTful principles
-	\item[\textbf{WebSocket}]: Used for real-time content updates, live data feeds, and interactive features
-\end{description}
-
-\section{Visibility and Authorization Engine}
-\label{sec:authorization-engine}
-
-Before any content is delivered, the Web Spinner performs comprehensive authorization checks. See \secref{sec:security} for the visibility model and predefined roles; this section focuses on runtime enforcement:
-
-\subsection{Role-Based Filtering}
-
-For each requested element (page or content), the visibility rules are evaluated against the user's session roles:
-\begin{itemize}
-	\item Elements with no matching role rules inherit visibility from their parent elements
-	\item The hierarchical check continues up to the root element
-	\item Elements without explicit or inherited visibility permissions are denied by default
-\end{itemize}
-
-\subsection{Dynamic Filtering}
-
-Visibility checks are performed in real-time for every request, ensuring that changes to user roles or permissions take immediate effect.
-
-\subsection{Secure Response Generation}
-
-Only authorized elements are included in the response. Unauthorized elements are completely omitted, preventing information leakage.
-
-\section{Content Request and Response Cycle}
-\label{sec:content-cycle}
-
-The Web Spinner handles content requests through a multi-stage process:
-
-\subsection{Page Structure Delivery}
-
-When a page is requested, the Web Spinner:
-\begin{itemize}
-	\item Identifies all visible \texttt{STWContent} elements for the page
-	\item Returns a lightweight response containing the list of content slugs and their metadata
-	\item Includes section assignments and sequencing information for layout
-\end{itemize}
-
-\subsection{Asynchronous Content Fetching}
-
-The client then requests individual content elements:
-\begin{itemize}
-	\item Each content request triggers a separate web socket call to the Web Spinner
-	\item Content elements are fetched in parallel, improving perceived performance
-	\item Each content element is processed independently, allowing for granular caching and error handling
-\end{itemize}
-
-\subsection{Content Processing Pipeline}
-
-For each content request, the Web Spinner:
+\texttt{stwHttpHandler.js} resolves incoming requests in order:
 \begin{enumerate}
-	\item Validates user authorization for the specific content element
-	\item Resolves the associated connector and command
-	\item Processes the command through the \wbpl{} (Webbase Placeholders Language) engine
-	\item Executes the processed command against the connector
-	\item Applies the content layout transformation
-	\item Returns the rendered content or raw data (depending on the request type)
+\item Stateless \texttt{ai\_agent} Basic Auth $\to$ \texttt{stw.agent.v1} JSON blueprint.
+\item Reserved endpoints: \texttt{/stw/language/*}, \texttt{/stw/auth/oidc/*}, \texttt{/wbol/*} (WBOL/Studio API), \texttt{/resources/*}.
+\item Element resolution: UUID lookup via \texttt{STWIndex}, or dynamic hierarchy traversal by localized slug path.
+\item Unmatched paths fall through to static files under \texttt{./public} (never auto-redirected to the nearest area main page).
 \end{enumerate}
 
-\section{Connector Connection and Command Management}
+Visible areas/pages resolve to their HTML template (\texttt{page.template} or \texttt{index.html}). \texttt{STWAPI} endpoints accept \texttt{GET} only (\texttt{405} otherwise). Action requests carry a session-bound HMAC-SHA256 \texttt{stwActionToken} validated with \texttt{timingSafeEqual} and strict HTTP method binding (\texttt{GET} search/filter, \texttt{PUT} insert, \texttt{PATCH} update, \texttt{DELETE} delete, \texttt{POST} submit/auth), returning \texttt{303} redirects with \texttt{secureResponse} headers.
+
+\section{Authorization Engine Summary}
+\label{sec:authorization-engine}
+
+Every entry point—HTTP routing, WebSocket \texttt{HEAD}/\texttt{PATCH}, \texttt{STWAPI}, \texttt{STWText} resources, option menus, action origins, \texttt{/wbol/*}, and \texttt{stw.agent.v1}—invokes the same server-side \gls{rbv} check before touching any connector.
+
+\section{Content Delivery Cycle}
+\label{sec:content-cycle}
+
+\begin{enumerate}
+\item The browser loads the page HTML template returned by HTTP \texttt{GET}.
+\item Client JS opens a WebSocket and sends \texttt{HEAD} identifying the page.
+\item \webspinner{} sends \texttt{AUTH} plus rendered visible sectioned contents (\texttt{PUT}) collected from the page and ancestor areas (stopping at \texttt{inheritContents="false"}).
+\item Subsequent refreshes, modals, and tabs request individual elements via WebSocket \texttt{PATCH}.
+\item Forms submit signed HTTP actions directly to \webspinner{}; successful actions redirect via \texttt{303} to the validated same-origin destination.
+\end{enumerate}
+
+\section{Connector Management and Network Guards}
 \label{sec:connector-management}
 
-The Web Spinner maintains a connector management system:
-
-\subsection{Connection Pooling}
-
-Database and API connections are pooled and reused across requests to optimize performance and resource utilization.
-
-\subsection{Command Processing}
-
-Raw queries defined in \texttt{STWContent} elements undergo several processing steps:
-
-\begin{description}
-	\item[\textbf{\wbpl{} Processing}]: Placeholders are resolved using session data, URL parameters, and global variables
-	\item[\textbf{Security Validation}]: Processed queries are validated to prevent injection attacks
-	\item[\textbf{Optimization}]: Command plans may be cached for frequently-executed queries
-\end{description}
-
-\subsection{Multi-Connector Support}
-
-The system supports heterogeneous connectors:
-
-\begin{description}
-	\item[\textbf{Relational Databases}]: SQL queries with full \wbpl{} placeholder support
-	\item[\textbf{\rest{} APIs}]: HTTP requests with parameter substitution and response transformation
-	\item[\textbf{NoSQL Databases}]: Native command languages (MongoDB, Elasticsearch, etc.)
-	\item[\textbf{File Systems}]: Direct file access and processing
-\end{description}
-
-\subsection{Error Handling}
-
-Connector errors are gracefully handled:
+\texttt{stwConnectors.js} manages pools and outbound guards:
 \begin{itemize}
-	\item Connection failures trigger automatic retry logic
-	\item Command errors are logged and appropriate error responses are returned
-	\item Partial failures in multi-content pages don't affect other content elements
+\item \textbf{SQL pooling and reconnect}: \texttt{mysql2} \texttt{createPool} (\texttt{connectionLimit: 10}), \texttt{pg} \texttt{Pool} (\texttt{max: 10}, pool \texttt{error} listener), and \texttt{mssql} \texttt{ConnectionPool}. MySQL and PostgreSQL retry transient disconnects via coalesced \texttt{reconnectSqlConnection()}, closing replaced pools cleanly.
+\item \textbf{Timeouts}: API connector \texttt{fetch()} calls use \texttt{AbortSignal.timeout} (\texttt{API\_TIMEOUT\_MS}, default \texttt{30\,s}); OIDC discovery/token/JWKS calls time out after \texttt{15\,s}; deployed \texttt{node} launchers time out after \texttt{30\,s}.
+\item \textbf{SSRF guards}: Shared \texttt{stwNetGuard.js} blocks private, loopback, link-local, CGNAT, and non-standard numeric IP hosts with manual redirect checks on linked \webbaselets{} (\texttt{2\,MiB} cap) and \wbll{} \verb|o(...)| embeds (\texttt{10\,s} timeout, \texttt{1\,MiB} cap).
+\item \textbf{Filesystem and API limits}: \texttt{fs} is root-only, read-only, and \texttt{realpath()}-jailed; \texttt{STWAPI} is \texttt{GET}-only, single-row (or unforgeable \texttt{fs} byte-range stream).
 \end{itemize}
 
-\section{Performance Optimization and Timeout Management}
+Elasticsearch, SQL-injection AST validators, and query-plan caches are not implemented in \texttt{v1.0.0}.
+
+\section{Performance, State, and Roadmap Boundaries}
 \label{sec:performance-optimization}
 
-The Web Spinner implements several performance and reliability features:
+Implemented optimizations in \texttt{v1.0.0} are limited to in-memory \wbll{} compiled async functions, MySQL/PostgreSQL/MSSQL/MongoDB connection pooling, OAuth/OIDC token/JWKS caches, and WebSocket partial refreshes. Diagnostics write to standard output/error streams.
 
-\subsection{Content Timeouts}
-
-Each content element has configurable timeout settings:
-
-\begin{description}
-	\item[\textbf{Command Timeout}]: Maximum time allowed for connector queries
-	\item[\textbf{Layout Timeout}]: Maximum time for layout compilation and rendering
-	\item[\textbf{Total Request Timeout}]: Overall timeout for content delivery
-\end{description}
-
-\subsection{Caching Mechanisms}
-
-Multiple levels of caching improve performance:
-
-\begin{description}
-	\item[\textbf{Command Result Caching}]: Connector results are cached based on command signatures
-	\item[\textbf{Layout Caching}]: Compiled layouts are cached until templates change
-	\item[\textbf{Response Caching}]: Complete HTTP responses may be cached for static content
-\end{description}
-
-\subsection{Load Balancing}
-
-Multiple Web Spinner instances can operate in parallel:
-\begin{itemize}
-	\item Session affinity ensures consistent user experience
-	\item Shared cache layers enable scaling across multiple servers
-	\item Health monitoring ensures failed instances are automatically excluded
-\end{itemize}
-
-\subsection{Monitoring and Metrics}
-
-The Web Spinner provides comprehensive monitoring:
-\begin{itemize}
-	\item Request/response times and throughput metrics
-	\item Connector performance and error rates
-	\item User session analytics and behavior patterns
-	\item System resource utilization and capacity planning data
-\end{itemize}
-
-This architecture ensures that the Web Spinner can handle enterprise-scale workloads while maintaining high performance, security, and reliability standards.
+The runtime is a \textbf{single-node, in-memory process} (sessions, ephemeral HMAC keys, Studio edit locks, and OAuth caches live in process memory). Multi-level query/HTTP response caching, per-content execution timeouts, distributed horizontal scaling, multi-step action pipelines, bidirectional \texttt{STWAPI}, and async background jobs are post-\texttt{v1.0.0} roadmap items.
 
 \section{Looking Forward}
 \label{sec:webspinner-forward}
 
-At this point, we have covered the runtime engine and the declarative languages. However, writing raw \wbol{} in a text editor, managing resources via the command line, and testing queries in a separate database tool is manual and error-prone.
-
-This is where the \textbf{Spin the Web Studio} comes in. The Studio, itself a \webbaselet{}, provides an integrated development environment for building, testing, and deploying \webbase{s}. It also serves as a practical verification target for the Web Spinner runtime and the primary authoring tool for the framework. The next chapter details the Studio's architecture and features.
+\cref{chap:studio} describes \studio{}, the built-in \webbaselet{} used to inspect and edit \webbase{} definitions against a live \webspinner{} instance.

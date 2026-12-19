@@ -1,38 +1,33 @@
-% Chapter: Enterprise
+% Chapter 12: Enterprise Design
+
 \chapter{Enterprise}
 \label{chap:enterprise}
 
-\begin{quote}
-\textit{"Communication is the lifeblood of any enterprise. It is the thread that weaves together the fabric of a company, connecting employees, departments, and stakeholders. Effective communication fosters collaboration, drives innovation, and ensures that everyone is aligned with the enterprise's goals and values... it's brand"}
-\end{quote}
+Before authoring \wbol{} elements or binding connectors, portal design starts by clarifying organizational purpose, stakeholder groups, and operational boundaries.
 
-\section{Defining a goal}
-An enterprise is a system that exists for a purpose. It is not simply a group of people or a collection of departments; it is an organized human activity designed to achieve a goal. In most cases, that goal is to provide products and services that respond to a real need in the market, in society, or within a specific community. Every enterprise also has a vision that gives meaning to its work. This vision is more than a slogan: it expresses the future the enterprise wants to help create. It provides direction, inspires commitment, and helps define what the enterprise stands for.
+\section{Purpose and Strategy}
 
-\section{Thinking of processes}
-To pursue that goal, an enterprise needs a strategy. Strategy is the deliberate way in which it chooses its priorities, allocates resources, and positions itself in relation to competitors, customers, and changing conditions. It translates purpose into action. In practice, this means defining the processes through which work is carried out, decisions are made, and results are produced. Good processes turn the enterprise's intentions into repeatable and manageable activities.
+An orchestration \gls{portal} succeeds when it reflects concrete operational goals—reducing context switching across disconnected backends, enforcing uniform access rules, and exposing accurate process documentation beside executable views.
 
-\section{Implementing a structure}
-The strategy, in turn, shapes the enterprise's structure. Departments, teams, roles, and procedures are organized so that the organization can act coherently and efficiently. Structure is therefore not an end in itself; it is the way the enterprise coordinates people, knowledge, and responsibilities around its objectives. A clear structure helps the enterprise align its resources with its purpose and ensures that each part of the organization contributes to the whole.
+\section{Structure and Audiences}
 
-\section{Creating a communication channel}
-Finally, communication is what binds an enterprise together. It is essential both within the organization and in relation to the surrounding world. Inside the enterprise, communication allows people across departments to coordinate, share knowledge, and align around common goals. Outside the enterprise, it helps the organization present itself clearly to customers, partners, and society at large. For this reason, communication needs a channel: a shared medium through which messages can flow consistently and reliably.
-
-In this perspective, a single, adaptive, and consistent communication channel is useful. It provides one environment in which information can move across the enterprise without fragmentation while adapting to changing requirements. A portal serves as a unified communication channel: not only a B2C interface, as with most websites, but also a medium for B2B and B2E interactions connecting the enterprise with customers, partners, and employees. Spin the Web is suited to this role because it uses web technologies for role-based multi-audience communication, organizing operational data into structured information for stakeholders.
-
-Spin the Web serves as an enterprise communication platform that integrates goals, processes, structure, and interactions through a unified web interface.
-
-\section{Conclusion}
-In summary, an enterprise depends on aligning its purpose, strategy, structure, and communication. Spin the Web provides a technical layer to support this alignment across internal and external interactions.
-
-\bigskip
-Effective operation depends on integrating these elements consistently. A defined purpose guides strategic choices, a clear structure supports execution, and a shared communication channel routes information where it is needed. Spin the Web provides the technical layer for connecting these components across the organization.
-
-\bigskip
-\noindent\textbf{Key Takeaways:}
 \begin{itemize}
-	\item Purpose drives strategy, which in turn shapes structure and processes.
-	\item Communication is the glue that holds the enterprise together, both internally and externally.
-	\item A unified digital channel, such as a Spin the Web portal, enhances coherence, adaptability, and effectiveness.
-	\item Integrating purpose, strategy, structure, and communication is essential for enterprise success in a dynamic environment.
+\item \textbf{B2C (Customer-facing)}: Public catalogs, ordering, account views, and support tickets.
+\item \textbf{B2B (Partner/Supplier)}: RFQs, replenishment queues, deliveries, certifications, and shared documentation.
+\item \textbf{B2E (Internal)}: Departmental operations, HR self-service, quality tracking, KPI dashboards, and administration.
+\item \textbf{Automated}: Peer portals and authorized \texttt{ai\_agent} accounts consuming \texttt{stw.agent.v1} blueprints.
 \end{itemize}
+
+\section{Bridging Organization Structure to \gls{rbv} Roles}
+
+Organizational charts help identify top-level \stwarea{} domains (for example, Sales, Quality, Logistics, Administration), but they must \textbf{not} be copied 1:1 into \gls{rbv} role IDs. Because \webspinner{} evaluates multiple roles with positive \texttt{OR}, generic titles such as \texttt{manager} or \texttt{staff} grant unintended cross-departmental visibility. Separate roles into three tiers:
+
+\begin{description}
+\item[\textbf{Platform}] \texttt{root}, \texttt{administrator}, \texttt{leaddeveloper}, \texttt{developer}, \texttt{seo}, \texttt{ai\_agent}.
+\item[\textbf{Stakeholder}] \texttt{guest}, \texttt{user}, \texttt{customer}, \texttt{supplier}, \texttt{partner}.
+\item[\textbf{Domain}] Scoped capability roles (such as \texttt{sales\_viewer}, \texttt{sales\_operator}, \texttt{quality\_manager}).
+\end{description}
+
+\section{Summary}
+
+Define purpose and operational boundaries first, derive \stwarea{} hierarchy from business domains, and assign scoped three-tier \gls{rbv} roles before implementing contents in \cref{chap:portal-contents}.

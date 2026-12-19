@@ -2,19 +2,19 @@
 
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
-The \organization{} is first a philosophy: \textbf{\gls{ebranding}}, the discipline of virtualizing all virtualizable aspects of an organization into a single, coherent digital channel. \textbf{Spin the Web} is the open source framework the Project stewards to realize that philosophy in practice, providing the tools to build \textbf{Enterprise Web Portals} (``\gls{portal}''). In this book, a portal is a single access point that unifies the capabilities of websites and web applications: it aggregates and personalizes information, exposes interactive and transactional workflows, and serves as the enterprise brand's primary digital harbor. It addresses the persistent challenge of unifying heterogeneous enterprise systems (ERP, CRM, BPMS, and MRP systems) behind a single, role-aware digital channel, providing consistent abstractions over disparate backends. The objective is not to replace but to integrate: the target architecture has software vendors focus on product logic and expose APIs, while specialized UI integrators build the user interfaces on top of them.
+\textbf{Spin the Web} is an open-source specification and runtime framework for \textbf{\gls{orchestration} through \gls{portal}s}. Organizations operate heterogeneous legacy databases, SaaS applications, internal APIs, and AI-built services whose separate interfaces and access models fragment workflows. Rather than replacing those backends, Spin the Web coordinates them behind a single declarative, role-governed web layer.
 
-The framework itself has three core components:
+The framework comprises three components:
 \begin{enumerate}
-\item \textbf{Webbase Ontology Language (WBOL)}: A declarative language for modeling portal structure, content, and behavior.
-\item \textbf{Web Spinner}: A runtime that interprets WBOL (webbase) dynamically generating user experiences with real-time content delivery and role-based authorization.
-\item \textbf{Spin the Web Studio}: An webbaselet for in-place editing of webbases; it also serves as a laboratory for exercising the Web Spinner.
+\item \textbf{Webbase Ontology Language (\wbol{} 1.1)}: An XSD-validated XML specification (\texttt{Apache-2.0}) defining portal hierarchy, localization, \gls{rbv} rules, governance metadata, connector bindings, and presentation.
+\item \textbf{\webspinner{}}: A Node.js runtime (\texttt{AGPL-3.0-or-later}) that loads a \webbase{} into memory, delivers page templates over HTTP and content updates over WebSockets, executes signed actions, and enforces \gls{rbv} across all routes, APIs, and agent contracts.
+\item \textbf{\studio{}}: A built-in \webbaselet{} for in-place inspection and editing of \webbase{} definitions, including optional human-reviewed AI edit proposals.
 \end{enumerate}
 
-The framework advances the \textbf{Virtualized Enterprise paradigm}: a unified portal interface for customers, employees, suppliers, partners, and governance stakeholders, with the primary objective of digitally harboring the brand (\gls{ebranding}).
+Through an exclusive read-only \texttt{ai\_agent} role and the zero-live-data \texttt{stw.agent.v1} contract, AI agents inspect portal structure and governance metadata without bypassing runtime authorization or accessing live business records.
 
-This book combines foundational concepts with practical guidance for developers, integrators, and technology leaders seeking to modernize digital channels.
+This book documents the conceptual foundations, specification, runtime mechanics, and portal architecture for developers, systems architects, and technical leaders.
 
-\textbf{Keywords:} enterprise web portals; ebranding; webbase; webbaselets; framework; Spin the Web Project; STW.
+\textbf{Keywords:} systems orchestration; portals; WBOL; WBLL; WBPL; RBV; webbase; webbaselets; Web Spinner; Spin the Web Project.
 
 \clearpage

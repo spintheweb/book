@@ -1,27 +1,25 @@
 # Spin the Web Book
 
-**Weaving Web Portals**
+**Systems Orchestration Through Portals**
 
 [![Creative Commons License](https://img.shields.io/badge/License-CC%20BY--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-sa/4.0/)
 
 [**Read the latest PDF**](https://spintheweb.github.io/book/SpinTheWeb.pdf)
 
-The book follows a four-part progression: philosophy and foundations, the
-technical framework, portal implementation, and expansion into a network of
-portals. It details the Webbase Ontology Language (WBOL), the Web Spinner, and
-Spin the Web Studio, and guides readers in using them to build web portals. The
-framework and this book are stewarded by the eponymous open-source **Spin the
-Web Project**.
+The book follows a four-part progression: foundations, technical framework,
+portal implementation, and networked/agent-ready portals. It documents the
+Webbase Ontology Language (WBOL), the Web Spinner runtime, and Spin the Web
+Studio. The framework and book are stewarded by the open-source **Spin the Web
+Project**.
 
 ## Book Content
 
-### Part I: The Foundations — Philosophy (Chapters 1–4)
+### Part I: The Foundations (Chapters 1–4)
 
-- Chapter 1: Genesis and History — History and evolution of Spin the Web
-- Chapter 2: Introduction to Enterprise Portal Challenges — Problem domain
-  analysis
-- Chapter 3: Web Portals as Virtualized Enterprises — Concept and rationale
-- Chapter 4: Architecture Overview — System design principles
+- Chapter 1: Genesis and History — Historical origins and evolution of Spin the Web
+- Chapter 2: Portal Orchestration Challenges — Problem domain analysis
+- Chapter 3: Portals as Operational Orchestration Layers — Concept and rationale
+- Chapter 4: Architecture Overview — Core architecture and runtime model
 
 ### Part II: The Framework — Technical Foundations (Chapters 5–11)
 
@@ -79,7 +77,7 @@ Web Project**.
 │   ├── intro.tex              # Part introduction
 │   ├── genesis.tex            # History and genesis
 │   ├── introduction.tex       # Introduction to enterprise portals
-│   ├── virtualized.tex        # Virtualized portal framework
+│   ├── virtualized.tex        # Operational orchestration layer chapter
 │   └── architecture.tex       # Technical architecture
 ├── part2-framework/           # Part II: Framework Specification and Mechanics
 │   ├── intro.tex              # Part introduction
@@ -104,7 +102,7 @@ Web Project**.
 ├── bibliography/              # References and citations
 │   └── references.bib
 ├── appendices/                # Appendices
-│   ├── wbol-json-schema.tex   # WBOL JSON Schema reference
+│   ├── wbol-xml-schema.tex    # WBOL XML Schema reference
 │   ├── wbll-tokens.tex        # WBLL token reference
 │   └── webbaselets.tex        # Webbaselets appendix
 └── build/                     # Generated files (auto-generated, can be safely cleaned)

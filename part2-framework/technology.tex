@@ -1,99 +1,43 @@
-% Chapter 11: Technology Stack and Implementation
-\chapter{Technology Stack and Implementation}
+% Chapter 11: Technology Stack
+
+\chapter{Technology Stack}
 \label{chap:technology}
 
-This chapter documents the concrete technologies used to implement the web spinner mechanics and how the theoretical constructs from Part II are realized in a working system.
+This chapter documents the \texttt{v1.0.0} reference implementation of \webspinner{} (\url{https://github.com/spintheweb/webspinner}).
 
-\section{Runtime and Languages}
-The reference implementation is written in JavaScript and runs on Node.js 22.18 or later:
+\section{Runtime and Licensing}
+
 \begin{itemize}
-	\item Node.js runtime and JavaScript for server-side logic
-	\item Standard Web APIs (URL, URLSearchParams, Fetch, Crypto) alongside Node.js APIs and npm packages
-	\item npm scripts and Node.js utilities for development, testing, asset builds, and releases
-	\item Containerization via a Dockerfile based on the official Node.js image
+\item \textbf{Runtime}: Node.js \texttt{>=22.18} using native ES modules (\texttt{"type": "module"}) and built-in Web APIs (\texttt{Request}, \texttt{Response}, \texttt{fetch}, \texttt{crypto.subtle}, \texttt{AbortSignal.timeout}).
+\item \textbf{Dependencies}: Twelve runtime npm packages—\texttt{@xmldom/xmldom}, \texttt{html-to-text}, \texttt{imapflow}, \texttt{jsonata}, \texttt{mailparser}, \texttt{mongodb}, \texttt{msnodesqlv8}, \texttt{mssql}, \texttt{mysql2}, \texttt{nodemailer}, \texttt{pg}, and \texttt{ws}—plus \texttt{esbuild} for client minification.
+\item \textbf{Licensing}: Runtime and tooling (\texttt{webspinner}, \texttt{assistant}, \texttt{migration}, \texttt{training}) use \texttt{AGPL-3.0-or-later}; \texttt{schemas} and \texttt{webbaselets} use \texttt{Apache-2.0}; \texttt{book} and \texttt{project} use \texttt{CC BY-SA 4.0}.
 \end{itemize}
 
-\subsection{Why Node.js for the \webspinner?}
-Node.js provides a mature server runtime and package ecosystem while retaining the modern JavaScript and Web API features used by the \webspinner:
-\begin{itemize}
-	\item \textbf{JavaScript end-to-end:} one language for the spinner, utilities, and any shared logic with client code.
-	\item \textbf{Web APIs in the server:} standard \texttt{URL}, \texttt{Request/Response}, \texttt{Fetch}, and \texttt{Crypto} reduce bespoke abstractions.
-	\item \textbf{Package ecosystem:} npm dependencies provide database drivers, XML parsing, and WebSocket support.
-	\item \textbf{Integrated tooling:} npm scripts and the built-in Node.js test runner support development and releases.
-	\item \textbf{Simple deploys:} reproducible Docker images and the widely available Node.js runtime keep operations light.
-	\item \textbf{Native ESM:} native modules and top-level \texttt{await} fit the compilation model used by \wbll and \wbpl tooling.
-\end{itemize}
+\section{Delivery Model}
 
-Other implementations are welcomed, provided they adhere to the specifications and interoperability guidelines set forth by the \organization{}.
+HTTP \texttt{GET} requests for pages return the configured HTML shell template. The browser client (\texttt{public/scripts/stwClient.js}, minified to \texttt{stwClient.min.js}) opens a WebSocket and issues \texttt{HEAD} for initial sectioned contents and \texttt{PATCH} for targeted updates and dialogs. Mutations execute over signed HTTP requests (\texttt{GET}/\texttt{PUT}/\texttt{PATCH}/\texttt{DELETE}/\texttt{POST}) protected by HMAC-SHA256 \texttt{stwActionToken} payloads. \texttt{STWAPI} serves read-only \texttt{GET} responses directly.
 
-\section{High-Level Architecture}
-The spinner is a server that understands WBOL. On each request it:\footnote{See also the ``Paradigm'' section in the implementation README}
+\section{Rendering Pipeline}
+
 \begin{enumerate}
-	\item Establishes or resumes a session (user, roles, locale, placeholders)
-	\item Ensures the requested WBOL/Webbase is loaded into an in-memory tree
-	\item Decides whether to respond with a resource directly or with a list of REST calls the client should make (async via WebSockets)
-	\item Renders contents on demand using WBLL-driven layouts and returns HTML fragments/resources
+\item \texttt{STWPortal} loads the root \wbol{} document, built-in \texttt{Common}/\texttt{Studio}, and root-linked \webbaselets{} into memory.
+\item Content modules under \texttt{stwContents/} execute their assigned connector command (with \wbpl{} expansion) to obtain \texttt{\{fields, rows, affectedRows\}}.
+\item \texttt{stwComponents/stwWBLL.js} runs the content's precompiled async \wbll{} render function against header/footer contexts and each row (for multi-row modules such as \texttt{STWTable}, \texttt{STWList}, \texttt{STWCalendar}, \texttt{STWGeomap}, \texttt{STWGraph}, and \texttt{STWPivot}).
+\item Content modules deliver HTML fragments over WebSockets or direct HTTP responses (\texttt{STWText}, \texttt{STWAPI}).
 \end{enumerate}
 
-\section{Core Elements and Portal Tree}
-The in-memory model mirrors the WBOL structure:
-\begin{itemize}
-	\item \textbf{STWPortal} (singleton root), \textbf{STWArea}, \textbf{STWPage}, \textbf{STWContent}
-	\item All derive from an abstract \textbf{STWElement} providing identity, naming, localization, hierarchy, and export to WBOL
-	\item A content type (e.g., Text, Table, Menus, Breadcrumbs, Calendar, Code Editor, ...), implemented under \texttt{stwContents/}, encapsulates data access and rendering concerns
-\end{itemize}
+\section{Repository Layout}
 
-\section{Rendering Pipeline: WBLL and WBPL}
-Presentation is described with WBLL (Webbase Layout Language), interpreted by a layout interpreter:
-\begin{itemize}
-	\item WBLL strings are tokenized and validated; tokens drive generation of a specialized render function
-	\item Token handlers cover inputs, lists, links, media, buttons/actions, and structural fragments; they build HTML using placeholders and field values
-	\item WBPL expressions provide string interpolation and conditional/functional logic within layouts and settings
-	\item Placeholders (e.g., \verb|@@name|) merge session, request, and record values
-\end{itemize}
+\begin{description}
+\item[\textbf{\texttt{stwSpinner.js}}] Entry point bootstrapping configuration, \webbase{} loading, connectors, HTTP(S) listener, WebSocket server, and session cleanup.
+\item[\textbf{\texttt{stwComponents/}}] Core subsystems: \texttt{stwWBOL.js}, \texttt{stwWBPL.js}, \texttt{stwWBLL.js}, \texttt{stwConnectors.js}, \texttt{stwFsConnector.js}, \texttt{stwMailConnector.js}, \texttt{stwNode.js}, \texttt{stwSecurity.js}, \texttt{stwOidc.js}, \texttt{stwActionToken.js}, \texttt{stwActions.js}, \texttt{stwNetGuard.js}, \texttt{stwHttpHandler.js}, \texttt{stwWebSocket.js}, \texttt{stwSession.js}, \texttt{stwLinkedWebbaselets.js}, \texttt{stwWBOLSave.js}, \texttt{stwWBOLApi.js}, \texttt{stwAgentContract.js}, \texttt{stwAgentPeers.js}, \texttt{stwStudioEvents.js}, \texttt{stwStudioFiles.js}, \texttt{stwStudioQueryBuilder.js}, and \texttt{stwAssistant.js}.
+\item[\textbf{\texttt{stwElements/}}] Hierarchy classes: \texttt{STWElement}, \texttt{STWPortal}, \texttt{STWArea}, \texttt{STWPage}, \texttt{STWContent}, and \texttt{STWIndex}.
+\item[\textbf{\texttt{stwContents/}}] Content modules: \texttt{stwAccordion}, \texttt{stwAPI}, \texttt{stwBPMN}, \texttt{stwBreadcrumbs}, \texttt{stwCalendar}, \texttt{stwChart}, \texttt{stwError}, \texttt{stwForm}, \texttt{stwGeomap}, \texttt{stwGraph}, \texttt{stwImagemap}, \texttt{stwKeypad}, \texttt{stwLanguages}, \texttt{stwList}, \texttt{stwMenus}, \texttt{stwPivot}, \texttt{stwScript}, \texttt{stwShortcut}, \texttt{stwTable}, \texttt{stwTabs}, \texttt{stwText}, and \texttt{stwTree}.
+\item[\textbf{\texttt{stwStyles/}}] Component stylesheets merged into \texttt{public/styles/stwStyle.css}.
+\item[\textbf{\texttt{webbaselets/}}] Built-in \texttt{stwCommon.wbol} and \texttt{stwStudio.wbol}.
+\item[\textbf{\texttt{public/}}] Static assets, default \texttt{index.html}, client runtime (\texttt{stwClient.js}/\texttt{.min.js}), and synced \texttt{wbol.xsd}.
+\item[\textbf{\texttt{deployment/} \& \texttt{tasks/}}] Docker/server build scripts, Windows launcher tooling, CSS merge, client minification, and release tasks.
+\item[\textbf{\texttt{tests/node-runtime.test.js}}] Node.js built-in test runner suite (\texttt{npm test}, 271 tests covering parsing, rendering, security, pooling, SSRF guards, OIDC, \texttt{fs}, \texttt{stw.agent.v1}, and Studio APIs).
+\end{description}
 
-\section{Request Flow in Practice}
-For a content render request:
-\begin{enumerate}
-	\item The session determines visibility (role-based) and language
-	\item The content locates its WBLL layout for the current language
-	\item Records are fetched (via a connector or parameters); the first row and fields hydrate placeholders
-	\item The compiled WBLL render function executes, producing the HTML body; optional header/footer wrappers apply
-\end{enumerate}
-
-\section{Security, Localization, and State}
-\begin{itemize}
-	\item \textbf{Visibility}: role-based flags inherited along the element tree control exposure of nodes
-	\item \textbf{Localization}: localized properties (names, slugs, messages) are resolved through the session
-	\item \textbf{State}: per-session placeholders and content-level settings influence rendering and actions
-\end{itemize}
-
-\section{Build, Tooling, and Deployment}
-\begin{itemize}
-	\item npm scripts run Node.js tasks to merge and minify static assets (e.g., CSS and JavaScript) for the \texttt{public/} client
-	\item Tests: parsing and evaluation tests for WBPL ensure correctness of expressions and escaping
-	\item Docker: a Node.js image installs npm dependencies and ships a non-root runtime image
-\end{itemize}
-
-\section{Where the Mechanics Live (Guide to Source)}
-The following folders in the reference implementation contain the mechanics described above:
-\begin{itemize}
-	\item \texttt{stwElements/}: \textit{STWElement}, \textit{STWPortal}, \textit{STWArea}, \textit{STWPage}, \textit{STWContent}
-	\item \texttt{stwContents/}: concrete contents and \textit{WBLL} interpreter (layout parsing/rendering)
-	\item \texttt{tests/}: WBPL and layout-related unit tests
-	\item \texttt{public/}: client-side scripts, styles, and SPA shell
-	\item \texttt{tasks/}: Node.js development and build utilities (e.g., minification, CSS merge)
-\end{itemize}
-
-\section{Example: From WBOL to HTML}
-At a glance:
-\begin{enumerate}
-	\item WBOL defines the portal tree; the spinner builds an in-memory model at startup/load
-	\item A user navigates to a page; the spinner locates the route and the associated contents
-	\item Each content loads data (if needed), prepares placeholders, and renders its WBLL layout
-	\item The server responds with an HTML fragment or instructs the client to fetch multiple fragments via REST/WebSockets
-\end{enumerate}
-
-\noindent This chapter has bridged theory and implementation, showing how the abstract mechanics of the Web Spinner are realized in a modern technology stack. With the platform's construction now fully detailed—from its languages to its runtime and development tools—our focus shifts from building the framework to using it.
-
-The next part of this book begins the practical guide for developers, covering the development models and methodologies for designing and building effective portals with the platform we have just described.
+Part~III applies this framework to portal design, governance metadata, content structure, and visual presentation.
