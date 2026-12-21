@@ -112,6 +112,8 @@ LDAP, SAML, API-key tables, and JWT-based sessions are not built into \texttt{v1
 
 Sessions reside in an in-memory \texttt{Map} keyed by an \texttt{HttpOnly}, \texttt{SameSite=Lax} \texttt{sessionId} cookie bound to the client IP address. Sessions store identity, roles, language, placeholders, and active WebSocket references—not navigation history or query caches. Inactive sessions expire via \texttt{SESSION\_TIMEOUT} sweeps (every 30\,s), closed WebSocket sessions expire after a 30\,s grace period, and login/logoff/password-change/OIDC events rotate the session ID.
 
+A new session selects the first valid preference from \texttt{Accept-Language}, including its region, or the webbase default. The WebSocket client can also supply preferences; an explicit session language choice takes precedence. The webbase's configured \texttt{langs} supplies the \texttt{Languages} selector and Studio editing choices. Source selection and the translation stub are described in \cref{sec:wbol-localization}.
+
 \section{Request Routing and Static Fallback}
 \label{sec:request-routing}
 
@@ -120,10 +122,12 @@ Sessions reside in an in-memory \texttt{Map} keyed by an \texttt{HttpOnly}, \tex
 \item Stateless \texttt{ai\_agent} Basic Auth $\to$ \texttt{stw.agent.v1} JSON blueprint.
 \item Reserved endpoints: \texttt{/stw/language/*}, \texttt{/stw/auth/oidc/*}, \texttt{/wbol/*} (WBOL/Studio API), \texttt{/resources/*}.
 \item Element resolution: UUID lookup via \texttt{STWIndex}, or dynamic hierarchy traversal by localized slug path.
-\item Unmatched paths fall through to static files under \texttt{./public} (never auto-redirected to the nearest area main page).
+\item Unmatched paths fall through to static files under \texttt{./public}. A missing page navigation redirects to \texttt{/} (\texttt{303}); missing static assets return \texttt{404}.
 \end{enumerate}
 
 Visible areas/pages resolve to their HTML template (\texttt{page.template} or \texttt{index.html}). \texttt{STWAPI} endpoints accept \texttt{GET} only (\texttt{405} otherwise). Action requests carry a session-bound HMAC-SHA256 \texttt{stwActionToken} validated with \texttt{timingSafeEqual} and strict HTTP method binding (\texttt{GET} search/filter, \texttt{PUT} insert, \texttt{PATCH} update, \texttt{DELETE} delete, \texttt{POST} submit/auth), returning \texttt{303} redirects with \texttt{secureResponse} headers.
+
+UUIDs provide stable internal element references. Studio displays localized slug paths for supported \wbll{} destinations and converts them back to UUIDs on save. External slug URLs can change; no redirect history is maintained.
 
 \section{Authorization Engine Summary}
 \label{sec:authorization-engine}

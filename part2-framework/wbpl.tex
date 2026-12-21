@@ -30,6 +30,8 @@ Placeholders are case-insensitive and prefixed with one to three \texttt{@} char
 \item \textbf{Request and action context}: \verb|@@query_string|, \verb|@@stwrows| (bulk table rows JSON), \verb|@@stwkeyvalue| (key returned after insert/update).
 \end{itemize}
 
+\verb|@@stwlanguage| contains the requested language tag, including any region; \verb|@@stwdefaultlanguage| contains the webbase's first configured language.
+
 \subsection{Conditional Clauses}
 
 Braces \verb|{...}| and square brackets \verb|[...]| containing at least one placeholder form conditional blocks. If every placeholder inside a block resolves to empty, the entire block is removed; brackets additionally strip an adjacent comma or SQL token (\textbf{right side first, then left side}, so \verb|WHERE [name = '@name']| drops \verb|WHERE| cleanly). Blocks containing no placeholders are left untouched.

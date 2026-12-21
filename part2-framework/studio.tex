@@ -51,6 +51,10 @@ The preview \texttt{<iframe>} loads the portal over the same origin and synchron
 
 Modeless editors organize each element into focused tabs: General (names, slugs, CSS class, type, section, sequence, shortcut target), Visibility (per-role \texttt{true}/\texttt{false}/inherit flags), Options (localized nested option trees), Metadata (structured governance manifest editor for purpose, domain, owner, CIA \texttt{0--5} indices, policies, and tags), and Connector bindings. Code fields use Ace (\texttt{F2} modal expansion, \texttt{Ctrl+Space} \wbll{} symbol completions) and display human-readable slug paths normalized back to UUIDs on save. Editors do not run full XSD validation on every keystroke.
 
+\subsection{Language Review}
+
+Developers and SEO users can author localized overrides within their permitted fields and the webbase's configured languages. When a source change affects an existing authored translation, the element is marked unverified; source-only changes do not require language review. The advisory \texttt{verified} flag is element-wide and defaults to \texttt{true}; it does not identify individual overrides or imply human review. Studio can confirm the element after review. Automatic translation is not yet implemented.
+
 \subsection{Query Builder}
 
 \texttt{stwStudioQueryBuilder.js} provides an in-process modal showing connector schemas, placeholder inputs, and live preview results (capped at 100 rows). There is no drag-and-drop graphical SQL builder and no end-user persona simulator.

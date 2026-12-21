@@ -36,6 +36,8 @@ A minimal \wbol{} 1.1 \webbase{} declares languages, a root \texttt{mainpage}, g
 </webbase>
 \end{verbatim}
 
+The host webbase's first \texttt{langs} entry is the default language for untagged text, including text in an attached \webbaselet{}. Explicit \texttt{xml:lang} tags retain the source language. Before changing the webbase default, explicitly tag untagged source text and reload the webbase.
+
 Credentials and connection strings never belong inside \wbol{}. Instead, a data-backed \webbaselet{} declares a logical PostgreSQL requirement in its area's localized JSON \texttt{metadata}:
 
 \begin{verbatim}

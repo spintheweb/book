@@ -10,8 +10,8 @@ This appendix collects the formal XML Schema (XSD) definitions for the main WBOL
 WBOL is deliberately expressed as an XML Schema rather than a data-interchange-only format. Three requirements drove this choice:
 
 \begin{description}
-  \item[\textbf{Referential integrity}] A webbase is a graph of cross-referencing GUIDs: a webbase's \texttt{homepage} must resolve to an actual \texttt{page}; an \texttt{area}'s or \texttt{webbaselet}'s \texttt{mainpage} must resolve to a \texttt{page} within scope; a \texttt{shortcut}'s \texttt{target} and every \texttt{option}'s \texttt{target} must resolve to a navigable element; every role referenced in a \texttt{visibility} block must be declared in the webbase's \texttt{roles}. XSD's \texttt{xs:key} and \texttt{xs:keyref} express and validate all of these constraints declaratively, something a plain data format cannot do on its own.
-  \item[\textbf{Mixed, localized content}] Names, layouts, and metadata are collections of \texttt{text} elements distinguished by \texttt{xml:lang}. XML's mixed-content model handles this naturally.
+  \item[\textbf{Referential integrity}] XSD keys constrain element UUIDs, the webbase's \texttt{mainpage}, and visibility role IDs. Area mainpages, options, and shortcut references may resolve outside the source file and are resolved at runtime.
+  \item[\textbf{Mixed, localized content}] Names, layouts, and metadata are collections of \texttt{text} elements with optional \texttt{xml:lang} tags. Untagged entries use the webbase default language.
   \item[\textbf{Composable namespaces}] \webbaselet{s} are designed to be authored independently and imported into a larger \webbase{}. XML namespaces and qualified element names keep that composition unambiguous.
 \end{description}
 
@@ -21,35 +21,30 @@ At runtime, the \webspinner{} parses this XML into an optimized in-memory object
 The root element of a complete portal. Requires exactly one \texttt{webbase} per document.
 \paragraph{Attributes}
 \begin{description}
-  \item[\texttt{guid} (required)] Unique identifier for the webbase, matching pattern \texttt{w[0-9A-Za-z]+}.
-  \item[\texttt{homepage} (required)] GUID of the \texttt{page} that serves as the portal's landing page.
+  \item[\texttt{uuid} (required)] Unique identifier for the webbase, matching pattern \texttt{w[0-9A-Za-z]+}.
+  \item[\texttt{mainpage} (required)] UUID of the \texttt{page} that serves as the portal's landing page.
   \item[\texttt{protocol} (optional, default \texttt{https://})] One of \texttt{http://} or \texttt{https://}.
-  \item[\texttt{defaultLanguage} (required)] An \texttt{xs:language} tag (e.g., \texttt{en}, \texttt{it}).
+  \item[\texttt{langs} (required)] A space-separated list of language tags. The first is the default authoring language.
+  \item[\texttt{verified} (optional, default \texttt{true})] Advisory element-level language review status.
 \end{description}
 \paragraph{Child Elements}
 \begin{description}
   \item[\texttt{connectors} (optional)] One or more \texttt{connector} definitions (\texttt{id}, \texttt{queryLanguage}, \texttt{connection-string}).
-  \item[\texttt{roles} (required)] At least the eight mandatory preset roles: \texttt{root}, \texttt{administrator}, \texttt{guest}, \texttt{user}, \texttt{developer}, \texttt{leaddeveloper}, \texttt{seo}, \texttt{ai\_agent}, plus any custom roles.
   \item[\texttt{name} (required)] Localized display name (see \S\ref{sec:xsd-name}).
   \item[\texttt{metadata} (optional)] Localized JSON object describing the element (see \S\ref{sec:xsd-name}).
-  \item[\texttt{visibility} (optional)] Role-based visibility rules (see \S\ref{sec:xsd-visibility}).
-  \item[\texttt{children} (required)] Any mix of \texttt{area}, \texttt{webbaselet}, \texttt{page}, \texttt{content}, and \texttt{shortcut} elements.
+  \item[\texttt{visibility} (optional)] Role registry and role-based visibility rules (see \S\ref{sec:xsd-visibility}).
+  \item[\texttt{children} (required)] A mix of \texttt{area}, \texttt{webbaselet}, \texttt{page}, and \texttt{content} elements.
 \end{description}
 \begin{lstlisting}[language=XML,caption={Minimal Webbase}]
 <?xml version="1.0" encoding="UTF-8"?>
 <webbase xmlns="https://spintheweb.org/schemas/wbol.xsd"
-    guid="w2FYn1HghFMNRz8sX5s32YP" homepage="p41eZz1dU5ZxBafbmZeyQEB"
-    protocol="https://" defaultLanguage="en">
-  <roles>
-    <role id="root" /><role id="administrator" /><role id="guest" />
-    <role id="user" /><role id="developer" /><role id="leaddeveloper" /><role id="seo" />
-    <role id="ai_agent" />
-  </roles>
+    uuid="w2FYn1HghFMNRz8sX5s32YP" mainpage="p41eZz1dU5ZxBafbmZeyQEB"
+    protocol="https://" langs="en it">
   <name>
     <text xml:lang="en">Corporate Portal</text>
   </name>
   <children>
-    <page guid="p41eZz1dU5ZxBafbmZeyQEB" origin="w2FYn1HghFMNRz8sX5s32YP">
+    <page uuid="p41eZz1dU5ZxBafbmZeyQEB" origin="w2FYn1HghFMNRz8sX5s32YP">
       <name><text xml:lang="en" slug="home">Home</text></name>
       <metadata><text xml:lang="en">{"purpose": "Portal landing page"}</text></metadata>
     </page>
@@ -58,24 +53,24 @@ The root element of a complete portal. Requires exactly one \texttt{webbase} per
 \end{lstlisting}
 
 \section{Area (\texttt{area}) and Webbaselet (\texttt{webbaselet})}
-\texttt{area} is a logical grouping of pages, analogous to a chapter in a book. \texttt{webbaselet} is structurally identical but marks the root of an independently authored, importable fragment (see \cref{chap:webbaselets}); a root \texttt{webbaselet} additionally requires a \texttt{version} attribute and omits \texttt{origin}.
+\texttt{area} groups pages and contents. A \texttt{webbaselet} is an independently authored, importable fragment (see \cref{chap:webbaselets}); a standalone root requires \texttt{version} and \texttt{langs} and omits \texttt{origin}.
 \paragraph{Attributes}
 \begin{description}
-  \item[\texttt{guid} (required)] Matches pattern \texttt{a[0-9A-Za-z]+}.
-  \item[\texttt{origin} (required for nested \texttt{area}/\texttt{webbaselet})] GUID of the containing webbase or area.
-  \item[\texttt{mainpage} (optional)] GUID of the \texttt{page} that serves as this area's entry point.
+  \item[\texttt{uuid} (required)] Matches pattern \texttt{a[0-9A-Za-z]+}.
+  \item[\texttt{origin} (required for nested \texttt{area}/\texttt{webbaselet})] UUID of the source webbase or webbaselet.
+  \item[\texttt{mainpage} (optional)] UUID of the \texttt{page} that serves as this area's entry point.
   \item[\texttt{src} (optional)] URI of an externally hosted webbaselet to import in place.
   \item[\texttt{sequence} (optional)] Decimal ordering hint among siblings.
   \item[\texttt{version} (required on root \texttt{webbaselet} only)] Independent version token for the fragment.
 \end{description}
 \paragraph{Child Elements}
-\texttt{name} (required), \texttt{visibility} (optional), \texttt{metadata} (optional), \texttt{children} (optional; any mix of \texttt{area}, \texttt{webbaselet}, \texttt{page}, \texttt{content}, \texttt{shortcut}).
+\texttt{name} (required), \texttt{visibility} (optional), \texttt{metadata} (optional), \texttt{children} (optional; a mix of \texttt{area}, \texttt{webbaselet}, \texttt{page}, and \texttt{content}). A linked webbaselet uses \texttt{uuid} and \texttt{src} without child elements.
 \begin{lstlisting}[language=XML,caption={Webbaselet Root (importable fragment)}]
 <webbaselet xmlns="https://spintheweb.org/schemas/wbol.xsd"
-    guid="aHRWebbaseletRoot1" version="1.0.0">
+    uuid="aHRWebbaseletRoot1" version="1.0.0" langs="en">
   <name><text xml:lang="en" slug="human-resources">Human Resources</text></name>
   <children>
-    <page guid="pHRDirectory0001" origin="aHRWebbaseletRoot1">
+    <page uuid="pHRDirectory0001" origin="aHRWebbaseletRoot1">
       <name><text xml:lang="en" slug="directory">Employee Directory</text></name>
       <metadata><text xml:lang="en">{"purpose": "Company employee directory"}</text></metadata>
     </page>
@@ -84,26 +79,24 @@ The root element of a complete portal. Requires exactly one \texttt{webbase} per
 \end{lstlisting}
 
 \section{Page (\texttt{page})}
-A concrete, navigable page. Restricts its \texttt{children} to \texttt{content} and \texttt{shortcut} elements.
+A concrete, navigable page. Its \texttt{children} contain \texttt{content} elements.
 \paragraph{Attributes}
-\texttt{guid} (required, pattern \texttt{p[0-9A-Za-z]+}), \texttt{origin} (required), \texttt{template} (optional, default \texttt{index.html}), \texttt{sequence} (optional).
+\texttt{uuid} (required, pattern \texttt{p[0-9A-Za-z]+}), \texttt{origin} (required), \texttt{ref} (optional), \texttt{template} (optional, default \texttt{index.html}), \texttt{sequence} (optional).
 \paragraph{Child Elements}
-\texttt{name} (required), \texttt{metadata} (optional), \texttt{visibility} (optional), \texttt{children} (optional, ordered \texttt{content}/\texttt{shortcut}).
+\texttt{name} (required), \texttt{metadata} (optional), \texttt{visibility} (optional), \texttt{children} (optional, ordered \texttt{content}).
 
-\section{Content (\texttt{content}) and Shortcut (\texttt{shortcut})}
-\texttt{content} is an atomic, interactive data unit rendered within a page region; \texttt{shortcut} is a lightweight pointer that reuses an existing \texttt{content} elsewhere on the page.
+\section{Content (\texttt{content}) and Shortcuts}
+\texttt{content} is an atomic unit rendered within a page region. A shortcut uses \texttt{ref} on an area, page, or \texttt{content type="shortcut"}; it is not a separate element.
 \paragraph{Content Attributes}
-\texttt{guid} (required, pattern \texttt{c[0-9A-Za-z]+}), \texttt{origin} (required), \texttt{type} (required; one of \texttt{text}, \texttt{table}, \texttt{form}, \texttt{list}, \texttt{graph}, \texttt{plots}, \texttt{calendar}, \texttt{tree}, \texttt{tabs}, \texttt{accordion}, \texttt{menu}, \texttt{breadcrumbs}, \texttt{keypad}, \texttt{imagemap}, \texttt{map}, \texttt{serverside}, \texttt{clientside}), \texttt{section} (optional layout region, e.g. \texttt{main}, \texttt{aside-left}, \texttt{popup}), \texttt{sequence} (optional), \texttt{class} (optional CSS hook).
+\texttt{uuid} (required, pattern \texttt{c[0-9A-Za-z]+}), \texttt{origin} (required), \texttt{type} (optional, default \texttt{text}), \texttt{ref}, \texttt{section}, \texttt{sequence}, and \texttt{class} (optional). Content types and sections are enumerated by the schema.
 \paragraph{Content Elements}
-\texttt{name} (required), \texttt{query} (required; the \wbpl{}-processed command, with an optional \texttt{connector} attribute), \texttt{parameters} (optional querystring payload), \texttt{layouts} (optional, localized \wbll{} templates), \texttt{metadata} (optional), \texttt{options} (optional; see below), \texttt{visibility} (optional).
-\paragraph{Shortcut Attributes}
-\texttt{guid}, \texttt{origin}, \texttt{target} (required, GUID of the \texttt{content} being reused), \texttt{section}, \texttt{sequence}, \texttt{class} (required).
+\texttt{name} (required), \texttt{query} (optional, with \texttt{connector} and \texttt{parameters} attributes), \texttt{layout} (optional, localized \wbll{} templates), \texttt{metadata}, \texttt{options}, and \texttt{visibility} (optional).
 \begin{lstlisting}[language=XML,caption={Content with a data-bound query}]
 <content xmlns="https://spintheweb.org/schemas/wbol.xsd"
-    guid="cEmployeeList00001" origin="pHRDirectory0001" type="table" section="main">
+    uuid="cEmployeeList00001" origin="aHRWebbaseletRoot1" type="table" section="main">
   <name><text xml:lang="en" slug="employees">Employees</text></name>
   <query connector="MSSQL">SELECT name, department FROM employees WHERE active = 1</query>
-  <layouts><text xml:lang="en">name | department</text></layouts>
+  <layout><text xml:lang="en">l('Name')f l('Department')f</text></layout>
 </content>
 \end{lstlisting}
 
@@ -112,22 +105,20 @@ A concrete, navigable page. Restricts its \texttt{children} to \texttt{content} 
 Any \texttt{content} may carry an \texttt{options} element containing zero or more \texttt{option} entries; this is how menu, tabs, and accordion content reference the elements they present.
 \begin{lstlisting}[language=XML,caption={Content with options (e.g., a menu)}]
 <content xmlns="https://spintheweb.org/schemas/wbol.xsd"
-    guid="cMainMenu000001" origin="w2FYn1HghFMNRz8sX5s32YP" type="menu" section="header">
+    uuid="cMainMenu000001" origin="w2FYn1HghFMNRz8sX5s32YP" type="menus" section="header">
   <name><text xml:lang="en" slug="main-menu">Main Menu</text></name>
-  <query>menu</query>
   <options>
-    <option target="aHRWebbaseletRoot1">
-      <label><text xml:lang="en">Human Resources</text></label>
-      <parameters></parameters>
+    <option ref="aHRWebbaseletRoot1">
+      <text xml:lang="en">Human Resources</text>
     </option>
   </options>
 </content>
 \end{lstlisting}
-Every \texttt{option}'s \texttt{target} must resolve, in scope, to a webbase, area, webbaselet, page, or content GUID; this is enforced by the schema's \texttt{optionTargetRef} keyref.
+An option's optional \texttt{ref} identifies its target; nested options can form a group. References may resolve outside the source document and are resolved at runtime.
 
 \section{Localized Text (\texttt{name}, \texttt{layout}, \texttt{metadata})}
 \label{sec:xsd-name}
-Localizable fields are containers of one or more \texttt{text} elements, each qualified with \texttt{xml:lang} (IETF BCP\,47, e.g. \texttt{en}, \texttt{en-US}, \texttt{it}). On \texttt{area}, \texttt{webbaselet}, \texttt{page}, and \texttt{content}, the \texttt{name/text} element additionally requires a \texttt{slug} attribute (pattern \texttt{[a-z0-9]+([.-][a-z0-9]+)*}) used to compose URL-friendly paths; \texttt{webbase} omits \texttt{slug} because it is the portal root. Each \texttt{metadata/text} holds a JSON object describing the element for humans and agentic AI---for example its purpose, technical notes, or ownership; the \webspinner{} maintains its \texttt{created}, \texttt{author}, and \texttt{modified} keys.
+Localizable fields contain one or more \texttt{text} elements with optional BCP\,47 \texttt{xml:lang} tags (e.g. \texttt{en}, \texttt{en-US}, \texttt{it}). Untagged text uses the webbase default. On \texttt{area}, \texttt{webbaselet}, \texttt{page}, and \texttt{content}, \texttt{name/text} also requires a \texttt{slug} for URL paths; the root \texttt{webbase} omits it. Each \texttt{metadata/text} holds a JSON object; \webspinner{} maintains its \texttt{created}, \texttt{author}, and \texttt{modified} keys.
 \begin{lstlisting}[language=XML,caption={Localized name with per-language slugs}]
 <name>
   <text xml:lang="en" slug="products">Products</text>
@@ -137,10 +128,10 @@ Localizable fields are containers of one or more \texttt{text} elements, each qu
 
 \section{Visibility (\texttt{visibility})}
 \label{sec:xsd-visibility}
-Attaches role-based visibility rules to any element. Each \texttt{role} entry pairs a declared \texttt{id} with a \texttt{visibility} value: the literal \texttt{true} or \texttt{false}, or a call to a visibility function (pattern \texttt{name()}) resolved at request time to \texttt{true}, \texttt{false}, or \texttt{null} (meaning: inherit from the parent element). Every role \texttt{id} referenced here must already be declared in the webbase's \texttt{roles} element; the schema enforces this via the \texttt{visibilityRoleRefs} keyref.
+Attaches role-based visibility rules to an element. Each \texttt{role} entry pairs an \texttt{id} with a \texttt{visibility} value. The schema also permits function-call syntax, but the runtime uses static boolean visibility values. Role IDs are declared in the webbase's \texttt{visibility} registry and checked by \texttt{visibilityRoleRefs}.
 \begin{lstlisting}[language=XML,caption={Role-based visibility}]
 <visibility>
   <role id="user" visibility="true" />
-  <role id="guest" visibility="isPublished()" />
+  <role id="guest" visibility="true" />
 </visibility>
 \end{lstlisting}
