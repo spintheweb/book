@@ -58,7 +58,7 @@ All four structural element types inherit from \stwele{}:
 
 \begin{description}
 \item[\textbf{\stwportal{} (\texttt{<webbase>})}] Root element declaring \texttt{uuid}, \texttt{langs}, \texttt{mainpage}, optional \texttt{protocol}/\texttt{verified}, global \texttt{<visibility>} (which doubles as the portal role registry), optional \texttt{<connectors>} binding map, and root \texttt{<children>}.
-\item[\textbf{\stwarea{} (\texttt{<area>} / \texttt{<webbaselet>})}] Hierarchical grouping for domains or reusable modules. Standalone \texttt{<webbaselet>} documents require \texttt{version} and \texttt{langs}. Supports \texttt{inheritContents}, \texttt{ref}, and root-level \texttt{src} linking.
+\item[\textbf{\stwarea{} (\texttt{<area>} / \texttt{<webbaselet>})}] Hierarchical grouping for domains or reusable modules. Standalone \texttt{<webbaselet>} documents require \texttt{version}; \texttt{langs} is optional. Supports \texttt{inheritContents}, \texttt{ref}, and root-level \texttt{src} linking.
 \item[\textbf{\stwpage{} (\texttt{<page>})}] Addressable route aggregating contents. Supports \texttt{template}, \texttt{inheritContents}, and \texttt{ref}.
 \item[\textbf{\stwcontent{} (\texttt{<content>})}] Atomic functional unit inside a page or inherited area. Declares \texttt{type} (mapped internally to \texttt{subtype} by \texttt{stwWBOL.js}), \texttt{section}, \texttt{sequence}, optional \texttt{ref} (for shortcuts), \texttt{<query connector="..." parameters="...">}, singular \texttt{<layout>} with localized \texttt{<text>} entries, and optional \texttt{<options>}.
 \end{description}
@@ -70,7 +70,7 @@ Note that \texttt{ChildrenType} in \texttt{wbol.xsd} permits only \texttt{area},
 
 Translation expresses meaning in another language using its grammar and vocabulary; localization adapts presentation and conventions to a culture, such as an address format. A BCP\,47 tag identifies the language and optional region of an authored value: \texttt{en-JP} is English for a Japanese regional context.
 
-The first entry in the webbase's \texttt{langs} is its default authoring language. Untagged \texttt{<text>} values use that default; an explicit \texttt{xml:lang} identifies an authored language or regional variant. For an Italian-default webbase:
+The first entry in each root's optional \texttt{langs} is its default authoring language; if \texttt{langs} is omitted or empty, the runtime uses English (\texttt{en}). A webbaselet uses its own default, not the containing webbase's. STW elements are authored in that default language, with optional explicit \texttt{xml:lang} values for other BCP\,47 locales or cultural variants. Untagged \texttt{<text>} values use the root's default. For an Italian-default webbase:
 
 \begin{verbatim}
 <name>
@@ -80,9 +80,19 @@ The first entry in the webbase's \texttt{langs} is its default authoring languag
 </name>
 \end{verbatim}
 
-For \texttt{ja-US}, the runtime selects an exact \texttt{ja-US} override if present, then \texttt{it-US}, a language-only \texttt{ja} override, \texttt{it}, and finally the first available nonempty value. An included \webbaselet{} may supply that value in another explicitly tagged language. Empty default layouts retain the content type's built-in default behavior.
+At login, the session establishes the preferred locale from the valid \texttt{Accept-Language} preference (including its region), falling back to the webbase default. An explicit session language choice takes precedence. For \texttt{ja-US}, the runtime selects an exact \texttt{ja-US} override if present, then the default language with the requested region (\texttt{it-US}), then a language-only \texttt{ja} override, then the default language (\texttt{it}), and finally the first available nonempty value. A webbaselet's own default is used when resolving its elements. An edit without an explicit locale targets the element root's default; an explicit locale may be any valid BCP\,47 tag. A matching authored language/locale needs no translation. Otherwise the selected value is the input for translation to the preferred locale; the translation hook currently returns it unchanged because no cultural translator is configured. Empty default layouts retain the content type's built-in default behavior.
 
-The translation call currently returns the selected source unchanged; automatic translation is not implemented. A future translator must preserve \wbll{} syntax, code, identifiers, and placeholders while translating human-readable text.
+\subsection{Agreed Direction and Implementation Status}
+
+The aim is to author elements in the root's default language and add explicit locale variants only where needed. A cultural translator will use the selected source language and regional context, the login's preferred locale, and the purpose of the text. Generated translations are intended to be created on demand and cached only in memory. They are not authored \wbol{}: they must not be saved or exported as variants, alter modification metadata, or trigger language review. Restarting discards them, and later requests regenerate them; edits to the source invalidate the relevant cached results.
+
+Translation must identify human-readable segments rather than translate whole \wbll{} arguments. Candidates include names, eligible text content, text-valued \verb|\s| settings, visible text in \verb|t|, \verb|l|, \verb|L|, and \verb|v|, chart labels and units in \verb|x|/\verb|y|/\verb|z| as applicable, choice and group labels, user-facing attributes, and built-in button labels. Choice values, numeric values and formats, \wbll{} syntax, code, identifiers, placeholders, and URLs must retain their meaning. HTML needs structure-aware handling, and script messages need an explicit message mechanism rather than translation of raw JavaScript. When a choice value also serves as its label, separate handling is needed to preserve its value. Translation of connector data and structured resources remains a separate policy.
+
+Slugs are normalized to NFC and lowercase, retaining Unicode letters, numbers, combining marks, \texttt{\_}, \texttt{-}, and \texttt{.}; the segments \texttt{.} and \texttt{..} are invalid. Requests decode each URL segment once. The first sibling with a normalized slug in tree order keeps it; later siblings get the first available \texttt{\_N} suffix starting with \texttt{\_1}, reserving all sibling base slugs first. Suffixes are computed per locale and are not saved as authored slugs. Future translated slugs are intended to be transient: external bookmarks or indexed URLs can become unreachable after regeneration or structural changes, and no redirect history is promised. UUIDs provide stable internal references; Studio converts unambiguous WBLL destinations between UUIDs and slug paths, while unresolved or ambiguous paths can remain as paths with warnings.
+
+\textbf{Implemented today:} root-specific default languages, preferred-locale and authored-variant selection, explicit locale edits, Unicode slug normalization, sibling collision resolution, and the Studio conversion described above. The translation call returns the selected source unchanged. Automatic translation and an in-memory translation cache are not implemented.
+
+The stages are: (1) \textbf{done}, Unicode slug normalization, collisions, routing, schema validation, and Studio round-trips; (2) introduce the cultural translator boundary and an invalidated, in-memory cache with explicit failure reporting; (3) integrate syntax-aware \wbll{} and eligible text translation; and (4) verify multilingual URLs, restarts, failures, and editor behavior. Provider selection, failure routing, and connector-data policy remain to be agreed.
 
 \section{Connectors and Bindings}
 \label{sec:connector-groups}
