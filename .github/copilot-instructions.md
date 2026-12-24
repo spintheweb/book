@@ -1,4 +1,11 @@
 <!-- Use this file to provide workspace-specific custom instructions to Copilot. For more details, visit https://code.visualstudio.com/docs/copilot/copilot-customization#_use-a-githubcopilotinstructionsmd-file -->
+
+For architectural work, also follow the repository-root [AGENTS.md](../AGENTS.md).
+It links to central governance and authoritative specifications; this existing
+Copilot instruction file remains additive.
+The checklist below is historical scaffolding; use the README and current
+chapter sources for the book's actual structure and build process.
+
 - [x] Verify that the copilot-instructions.md file in the .github directory is created.
 
 - [x] Clarify Project Requirements
