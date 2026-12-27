@@ -12,6 +12,11 @@ Use [README.md](README.md) for chapter ownership and build requirements.
   [Copilot instructions](.github/copilot-instructions.md) and LaTeX
   conventions. Do not copy application implementation or replace the schema
   with a second maintained definition.
+- Use US English. Write in a clean, minimalist, technically precise style.
+  Prioritize clarity, conciseness, information density, and logical structure.
+  Maintain a neutral, professional tone. Eliminate redundancy, ambiguity,
+  conversational filler, and decorative language. Be comprehensive where
+  necessary, but never verbose.
 - Build with `./build.sh` from Bash when LaTeX content changes; the README
   lists the required TeX tools. Report build failures rather than claiming a
   successful document build.

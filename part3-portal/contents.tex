@@ -9,8 +9,8 @@ This chapter translates organizational requirements into concrete \wbol{} 1.1 el
 \label{sec:contents-org-to-ia}
 
 \begin{enumerate}
-\item \textbf{Map domains to \stwarea{} trees}: Use organizational functions to group related pages and reusable \webbaselets{}. Keep \texttt{Portal} metadata concise—note that the root \stwportal{} has no \texttt{slug}.
-\item \textbf{Assign three-tier \gls{rbv} roles}: Use org charts to discover domains, \emph{not} to invent generic cross-department roles. Remember that local role matches (including explicit \texttt{false}) stop ancestor inheritance, invisible \stwcontent{} yields \texttt{204 No Content}, and invisible areas/pages redirect to \texttt{/} (\texttt{302}).
+\item \textbf{Map domains to \stwarea{} trees}: Use organizational functions to group related pages and reusable \webbaselets{}. Keep \texttt{Portal} metadata concise; the root \stwportal{} has no \texttt{slug}.
+\item \textbf{Assign three-tier \gls{rbv} roles}: Use org charts to discover domains, \emph{not} to invent generic cross-department roles. Local role matches (including explicit \texttt{false}) stop ancestor inheritance, invisible \stwcontent{} yields \texttt{204 No Content}, and invisible areas/pages redirect to \texttt{/} (\texttt{302}).
 \item \textbf{Separate structure from suppression}: Combine element \gls{rbv}, option-level \gls{rbv}, \texttt{inheritContents="false"}, and shortcuts (\texttt{ref}) for access control; use \wbll{} \verb|\s('visible="..."')| strictly for conditional UI display (never as a security boundary).
 \item \textbf{Bind connectors externally}: Keep credentials in \texttt{connectors.json} and declare logical PostgreSQL requirements via area \texttt{metadata.requires.connector}.
 \end{enumerate}
