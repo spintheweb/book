@@ -61,7 +61,7 @@ Developers and SEO users can author localized overrides within their permitted f
 
 \subsection{AI Assistant Integration}
 
-When \texttt{ALLOW\_AI=true} and the companion loopback Assistant service (\texttt{127.0.0.1:11435}, Gemini Interactions API v1 or local Ollama) is configured, developers can share an element's schema-only context (privacy-filtered by \texttt{STW\_ASSISTANT\_MAX\_CLOUD\_PRIVACY}) and receive structured edit/create proposals. Nothing writes until the developer clicks \textbf{Apply proposal}.
+When \texttt{ALLOW\_AI=true} and the companion loopback Assistant service (\texttt{127.0.0.1:11435}, Gemini Interactions API v1 or local Ollama) is configured, developers can share an element's schema-only context (privacy-filtered by \texttt{STW\_ASSISTANT\_MAX\_CLOUD\_PRIVACY}) and receive structured edit/create proposals. The panel can be toggled from the activity bar or closed from its header (\texttt{×}), with its collapsed state persisted locally. Connector schema inspection covers only connectors configured in \texttt{connectors.json} (built-in \texttt{json}, \texttt{wbol}, and \texttt{node} connectors are excluded). Nothing writes until the developer clicks \textbf{Apply proposal}.
 
 \subsection{Saving Changes}
 

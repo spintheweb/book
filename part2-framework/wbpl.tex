@@ -27,7 +27,7 @@ Placeholders are case-insensitive and prefixed with one to three \texttt{@} char
 \item \textbf{Identity and authorization}: \verb|@@stwlogin|, \verb|@@stwloginname|, \verb|@@stwloginid|, \verb|@@stwroles|.
 \item \textbf{Localization and runtime}: \verb|@@stwlanguage|, \verb|@@stwdefaultlanguage|, \verb|@@stwversion|, \verb|@@stwnow|.
 \item \textbf{Feature flags and SSO}: \verb|@@stwallow_ai|, \verb|@@stwoidc_enabled|, \verb|@@stwoidc_label|.
-\item \textbf{Request and action context}: \verb|@@query_string|, \verb|@@stwrows| (bulk table rows JSON), \verb|@@stwkeyvalue| (key returned after insert/update).
+\item \textbf{Request and action context}: \verb|@@query_string|, \verb|@@stwrows| (bulk table rows JSON), \verb|@@stwkeyvalue| (key returned after insert/update), \verb|@stworderby| (content-scoped sort clause backed by the compact \texttt{stwOrderBy} JSON cookie keyed by content/shortcut UUID, with live per-WebSocket overrides; raw \texttt{stworderby} query parameters and raw cookie JSON are not exposed directly).
 \end{itemize}
 
 \verb|@@stwlanguage| contains the requested language tag, including any region; \verb|@@stwdefaultlanguage| contains the webbase's first configured language.
@@ -46,7 +46,11 @@ Because \wbpl{} treats braces and brackets containing placeholders as conditiona
 \texttt{stwWBPL.js} performs \textbf{pure textual substitution}. It does \textbf{not} validate input types, sanitize HTML/JavaScript, or convert custom queries into prepared SQL statements.
 
 \begin{itemize}
-\item \textbf{Quoted placeholders}: When wrapped in single or double quotes (\verb|'@x'| or \verb|"@x"|), \wbpl{} doubles matching quote characters (\verb|'| $\to$ \verb|''|, \verb|"| $\to$ \verb|""|). This protects basic SQL literal boundaries in ANSI mode but is \textbf{not} valid JSON escaping and does not escape backslashes (relevant in default MySQL mode).
+\item \textbf{Quoted placeholders}: When wrapped in single or double quotes (\verb|'@x'| or \verb|"@x"|), \wbpl{} supports two escape modes:
+\begin{itemize}
+\item \emph{Default quote doubling} (\texttt{escape: "double"}): doubles matching quote characters (\verb|'| $\to$ \verb|''|, \verb|"| $\to$ \verb|""|). Used for ANSI SQL and general text; it does not escape backslashes (relevant in default MySQL mode).
+\item \emph{Backslash escaping} (\texttt{escape: "backslash"}): escapes backslashes (\verb|\\|), the matching enclosing quote (\verb|\"| or \verb|\'|, keeping double-quoted JSON strings valid), control characters (\verb|\b|, \verb|\f|, \verb|\n|, \verb|\r|, \verb|\t|, and remaining \texttt{U+0000}--\texttt{U+001F} as \verb|\uXXXX|), and Unicode line separators (\verb|\u2028|, \verb|\u2029|). Used by \webspinner{} for JSONata, JSON, MongoDB, and Node connector commands.
+\end{itemize}
 \item \textbf{Unquoted placeholders}: Substituted verbatim. Restrict unquoted placeholders to trusted server-side values or validated identifiers.
 \item \textbf{Single-table SQL CRUD}: \texttt{stwinsert}, \texttt{stwupdate}, and \texttt{stwdelete} generated from a single-table \texttt{SELECT} use native driver parameter binding for column values. Custom SQL queries, stored-procedure calls, \texttt{stwsubmit}, MongoDB Extended JSON, and \texttt{node} scripts execute the \wbpl{}-expanded command string directly and require explicit quoting and input discipline.
 \end{itemize}

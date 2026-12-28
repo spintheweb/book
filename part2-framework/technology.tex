@@ -15,7 +15,7 @@ This chapter documents the \texttt{v1.0.0} reference implementation of \webspinn
 
 \section{Delivery Model}
 
-HTTP \texttt{GET} requests for pages return the configured HTML shell template. The browser client (\texttt{public/scripts/stwClient.js}, minified to \texttt{stwClient.min.js}) opens a WebSocket and issues \texttt{HEAD} for initial sectioned contents and \texttt{PATCH} for targeted updates and dialogs. Mutations execute over signed HTTP requests (\texttt{GET}/\texttt{PUT}/\texttt{PATCH}/\texttt{DELETE}/\texttt{POST}) protected by HMAC-SHA256 \texttt{stwActionToken} payloads. \texttt{STWAPI} serves read-only \texttt{GET} responses directly.
+HTTP \texttt{GET} requests for pages return the configured HTML shell template. The browser client (\texttt{stwScripts/stwClient.js}, minified into \texttt{public/scripts/stwClient.js}) opens a WebSocket and issues \texttt{HEAD} for initial sectioned contents and \texttt{PATCH} for targeted updates and dialogs. Mutations execute over signed HTTP requests (\texttt{GET}/\texttt{PUT}/\texttt{PATCH}/\texttt{DELETE}/\texttt{POST}) protected by HMAC-SHA256 \texttt{stwActionToken} payloads. \texttt{STWAPI} serves read-only \texttt{GET} responses directly.
 
 \section{Rendering Pipeline}
 
@@ -33,9 +33,10 @@ HTTP \texttt{GET} requests for pages return the configured HTML shell template. 
 \item[\textbf{\texttt{stwComponents/}}] Core subsystems: \texttt{stwWBOL.js}, \texttt{stwWBPL.js}, \texttt{stwWBLL.js}, \texttt{stwConnectors.js}, \texttt{stwFsConnector.js}, \texttt{stwMailConnector.js}, \texttt{stwNode.js}, \texttt{stwSecurity.js}, \texttt{stwOidc.js}, \texttt{stwActionToken.js}, \texttt{stwActions.js}, \texttt{stwNetGuard.js}, \texttt{stwHttpHandler.js}, \texttt{stwWebSocket.js}, \texttt{stwSession.js}, \texttt{stwLinkedWebbaselets.js}, \texttt{stwWBOLSave.js}, \texttt{stwWBOLApi.js}, \texttt{stwAgentContract.js}, \texttt{stwAgentPeers.js}, \texttt{stwStudioEvents.js}, \texttt{stwStudioFiles.js}, \texttt{stwStudioQueryBuilder.js}, and \texttt{stwAssistant.js}.
 \item[\textbf{\texttt{stwElements/}}] Hierarchy classes: \texttt{STWElement}, \texttt{STWPortal}, \texttt{STWArea}, \texttt{STWPage}, \texttt{STWContent}, and \texttt{STWIndex}.
 \item[\textbf{\texttt{stwContents/}}] Content modules: \texttt{stwAccordion}, \texttt{stwAPI}, \texttt{stwBPMN}, \texttt{stwBreadcrumbs}, \texttt{stwCalendar}, \texttt{stwChart}, \texttt{stwError}, \texttt{stwForm}, \texttt{stwGeomap}, \texttt{stwGraph}, \texttt{stwImagemap}, \texttt{stwKeypad}, \texttt{stwLanguages}, \texttt{stwList}, \texttt{stwMenus}, \texttt{stwPivot}, \texttt{stwScript}, \texttt{stwShortcut}, \texttt{stwTable}, \texttt{stwTabs}, \texttt{stwText}, and \texttt{stwTree}.
+\item[\textbf{\texttt{stwScripts/}}] Browser client source (\texttt{stwClient.js}) minified into \texttt{public/scripts/stwClient.js}.
 \item[\textbf{\texttt{stwStyles/}}] Component stylesheets merged into \texttt{public/styles/stwStyle.css}.
 \item[\textbf{\texttt{webbaselets/}}] Built-in \texttt{stwCommon.wbol} and \texttt{stwStudio.wbol}.
-\item[\textbf{\texttt{public/}}] Static assets, default \texttt{index.html}, client runtime (\texttt{stwClient.js}/\texttt{.min.js}), and synced \texttt{wbol.xsd}.
+\item[\textbf{\texttt{public/}}] Static assets, default \texttt{index.html}, minified client runtime (\texttt{scripts/stwClient.js}), and synced \texttt{wbol.xsd}.
 \item[\textbf{\texttt{deployment/} \& \texttt{tasks/}}] Docker/server build scripts, Windows launcher tooling, CSS merge, client minification, and release tasks.
 \item[\textbf{\texttt{tests/node-runtime.test.js}}] Node.js built-in test runner suite (\texttt{npm test}, 271 tests covering parsing, rendering, security, pooling, SSRF guards, OIDC, \texttt{fs}, \texttt{stw.agent.v1}, and Studio APIs).
 \end{description}
