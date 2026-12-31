@@ -415,7 +415,7 @@ k
 \begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
 \textbf{Token} & \wballsyn{l('label[;sortField][;footer]')} \\
 \hline
-\textbf{Description} & Outside table context, renders a form \texttt{<label for="...">}. In a table body, opens a \texttt{<td>} for chained cell content. In the \texttt{<thead>}, the first argument supplies text for a \texttt{<th>} and the optional second argument names the sort field. In the \texttt{<tfoot>}, the optional third argument supplies summary text for a \texttt{<td>}; the footer row is rendered only when at least one \texttt{l()} provides a footer argument. \textbf{Cursor rule (non-editing):} does not advance (unless omitted in form mode). Use uppercase \textbf{L} to wrap the next input without a \texttt{for} attribute. \\
+\textbf{Description} & Outside table context, renders a wrapping form \texttt{<label for="...">}. In a table body, opens a \texttt{<td>} for chained cell content. In the \texttt{<thead>}, the first argument supplies text for a \texttt{<th>} and the optional second argument names the sort field. In the \texttt{<tfoot>}, the optional third argument supplies summary text for a \texttt{<td>}; the footer row is rendered only when at least one \texttt{l()} provides a footer argument. \textbf{Cursor rule (non-editing):} does not advance (unless omitted in form mode). \\
 \hline
 \textbf{Example} & \\
 \hline
@@ -432,29 +432,6 @@ l('Rent;rent;Total: @@total')f('#,##0.00')
 <!-- thead --> <th>Rent<span class="stwOrderBy" data-orderby="rent">...</span></th>
 <!-- tbody --> <td>450.00</td>
 <!-- tfoot --> <td>Total: 1,375.00</td>
-\end{lstlisting}
-\end{tcolorbox}
-
-% L — label wrapper
-\begin{tcolorbox}[tokenbox]
-{\small\setstretch{1.05}%
-\begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
-\textbf{Token} & \wballsyn{L('text')} \\
-\hline
-\textbf{Description} & Renders a label element that \emph{wraps} the following input element without a \texttt{for} attribute: \texttt{<label><text><input...></label>}. The \textit{text} argument is optional (default = active field value or empty). In table contexts, behaves like lowercase \textbf{l}. \textbf{Cursor rule (non-editing):} does not advance when \textit{text} is supplied. \\
-\hline
-\textbf{Example} & \\
-\hline
-\end{tabularx}}
-\begin{lstlisting}[style=wbll-appendix, language=WBLL]
-L('Username: ')e(';username')
-\end{lstlisting}
-{\small\setstretch{1.05}%
-\begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} X@{}}
-\hline
-\end{tabularx}}
-\begin{lstlisting}[style=wbll-appendix, language=HTML]
-<label>Username: <input id="stwE0" name="username" value=""></label>
 \end{lstlisting}
 \end{tcolorbox}
 

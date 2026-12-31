@@ -8,7 +8,7 @@
 \section{Core Syntax and Precedence}
 \label{sec:wbpl-core}
 
-Placeholders are case-insensitive and prefixed with one to three \texttt{@} characters (\verb|@|, \verb|@@|, \verb|@@@|). Prefix depth selects which evaluation pass consumes the placeholder (for example, \verb|@| for request/action parameters, \verb|@@| for record fields and built-in session keys, and \verb|@@@| for nested passes).
+Placeholders are case-insensitive and prefixed with one or two \texttt{@} characters (\verb|@| for request/cookie/action parameters, and \verb|@@| for record fields and built-in session/runtime keys).
 
 \subsection{Placeholder Sources and Precedence}
 
