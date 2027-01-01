@@ -108,6 +108,17 @@ Content-level \wbll{} \verb|\s('visible="false"')| suppresses output without ove
 
 LDAP, SAML, API-key tables, and JWT-based sessions are not built into \texttt{v1.0.0}.
 
+\subsection{Microsoft Entra ID, Outlook Accounts, and the Connector OAuth Boundary}
+
+Authenticating a local portal user (such as \texttt{john.s}) via a Microsoft account (\texttt{john.smith@outlook.com} or a corporate Entra ID account) uses the OIDC flow above with a concrete \texttt{OIDC\_ISSUER} matching the signed ID token's \texttt{iss} claim: \texttt{https://login.microsoftonline.com/<tenant-id>/v2.0} for an enterprise tenant, or \texttt{https://login.microsoftonline.com/consumers/v2.0} for personal Outlook accounts. Avoid \texttt{/common/v2.0}, whose discovery metadata emits a templated \texttt{\{tenantid\}} issuer that fails strict \texttt{iss} verification. Register \texttt{https://<portal-host>/stw/auth/oidc/callback} as the redirect URI, and note that automatic first-login linking by email (\texttt{OIDC\_LINK\_BY\_EMAIL=true}) requires \texttt{email\_verified: true}; because Entra ID v2.0 tokens frequently omit \texttt{email\_verified}, pre-populate \texttt{externalId} on the local \texttt{users.json} account (for example using \texttt{OIDC\_SUBJECT\_CLAIM=oid}).
+
+In \texttt{v1.0.0}, \webspinner{} strictly separates \textbf{portal user SSO} from \textbf{connector OAuth}:
+\begin{itemize}
+\item \textbf{Portal SSO (\texttt{stwOidc.js})} verifies the human user's ID token to bind local \gls{rbv} roles and then discards the OAuth \texttt{access\_token}; user tokens are never stored in sessions or forwarded to connectors.
+\item \textbf{Connector OAuth (\texttt{stwConnectors.js})} uses server-to-server OAuth 2.0 \texttt{client\_credentials} (a service principal configured in \texttt{connectors.json} with secrets in \texttt{clientSecretEnv}).
+\item \textbf{User-dependent connectors (\texttt{imap}, \texttt{smtp})}: Unlike shared database or API connectors that run under a portal service account, personal mailbox access is inherently user-dependent. In \texttt{v1.0.0}, \texttt{imap} and \texttt{smtp} authenticate against a single configured mailbox in \texttt{connectors.json} (\texttt{user} plus \texttt{password}/\texttt{passwordEnv}); per-user mailbox credentials and delegated user OAuth (such as XOAUTH2 or Entra ID On-Behalf-Of) are not yet implemented.
+\end{itemize}
+
 \subsection{Session State}
 
 Sessions reside in an in-memory \texttt{Map} keyed by an \texttt{HttpOnly}, \texttt{SameSite=Lax} \texttt{sessionId} cookie bound to the client IP address. Sessions store identity, roles, language, placeholders, and active WebSocket references—not navigation history or query caches. Inactive sessions expire via \texttt{SESSION\_TIMEOUT} sweeps (every 30\,s), closed WebSocket sessions expire after a 30\,s grace period, and login/logoff/password-change/OIDC events rotate the session ID.
